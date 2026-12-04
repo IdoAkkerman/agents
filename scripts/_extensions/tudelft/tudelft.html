@@ -1,0 +1,12 @@
+<script>
+  // Mark the title slide so the CSS can hide the slide number there
+  window.addEventListener("load", function () {
+    function update() {
+      var r = document.querySelector(".reveal");
+      r.classList.toggle("on-title", Reveal.getIndices().h === 0);
+    }
+    Reveal.on("ready", update);
+    Reveal.on("slidechanged", update);
+    update();
+  });
+</script>

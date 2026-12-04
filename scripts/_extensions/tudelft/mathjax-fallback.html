@@ -1,0 +1,33 @@
+<script>
+  // MathJax loading order:
+  //   1. node_modules/ next to talk.html   (npm install mathjax@3, in the talk folder)
+  //   2. global npm install on this machine (npm install -g mathjax@3)
+  //   3. the CDN                           (needs internet)
+  // talk.qmd points Quarto at (1); if a file is missing, try the next one.
+  (function () {
+    var FILE = "mathjax/es5/tex-chtml-full.js";
+    var candidates = [
+      "file:///usr/local/lib/node_modules/" + FILE,      // Linux (and Intel Mac) global npm
+      "file:///usr/lib/node_modules/" + FILE,            // Linux distro npm
+      "file:///opt/homebrew/lib/node_modules/" + FILE,   // Apple Silicon Homebrew npm
+      "https://cdn.jsdelivr.net/npm/" + FILE.replace("mathjax/", "mathjax@3/")
+    ];
+    var next = 0;
+    function tryNext() {
+      if (next >= candidates.length) { console.error("MathJax could not be loaded"); return; }
+      var s = document.createElement("script");
+      s.src = candidates[next++];
+      s.async = true;
+      s.setAttribute("data-mathjax-fallback", "");
+      document.head.appendChild(s);
+    }
+    window.addEventListener("error", function (e) {
+      var el = e.target;
+      if (!el || el.tagName !== "SCRIPT") return;
+      if (/mathjax/i.test(el.src)) {
+        console.warn("MathJax not found at " + el.src.split("?")[0] + ", trying next location");
+        tryNext();
+      }
+    }, true);  // capture phase: script load errors do not bubble
+  })();
+</script>

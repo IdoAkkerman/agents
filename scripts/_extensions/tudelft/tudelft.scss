@@ -1,0 +1,86 @@
+/*-- scss:defaults --*/
+// Colours and fonts taken from the TU Delft Keynote template
+$tud-cyan:   #00A6D6;
+$tud-text:   #1A1A1A;
+$tud-grey:   #6E6E6E;
+
+$body-bg:                       #ffffff;
+$body-color:                    $tud-text;
+$link-color:                    $tud-cyan;
+$font-family-sans-serif:        "Helvetica Neue", "Helvetica", "Arial", sans-serif;
+$presentation-heading-font:     "Helvetica Neue", "Helvetica", "Arial", sans-serif;
+$presentation-heading-color:    $tud-cyan;
+$presentation-heading-font-weight: 400;
+$presentation-font-size-root:   38px;
+
+/*-- scss:rules --*/
+// Layout constants (fractions of the slide width, as in the Keynote masters)
+$bar: 17.3%;          // wide cyan bar, as on the template's title slide
+
+// Cyan bar on the left of every slide background
+.reveal .slide-background-content {
+  background: linear-gradient(to right, $tud-cyan $bar, #fff $bar);
+}
+
+// Slides with their own background colour (e.g. the closing slide) get no bar
+.reveal .slide-background[data-background-hash*="#"] .slide-background-content {
+  background: none;
+}
+
+// Keep slide content clear of the bar
+.reveal .slides section {
+  padding-left: 20% !important;
+  padding-right: 2.5% !important;
+  padding-top: 2.5% !important;
+  box-sizing: border-box;
+}
+.reveal .slides section#title-slide {
+  padding-left: 21% !important;
+  text-align: left;
+}
+
+// Headings: cyan, regular weight, like the template
+.reveal h2 {
+  font-size: 1.45em;
+  margin-bottom: 0.6em;
+}
+#title-slide {
+  .title    { color: $tud-cyan; font-size: 2.6em; font-weight: 400; line-height: 1.1; }
+  .subtitle { color: $tud-text; font-size: 1.0em; margin-top: 0.6em; }
+  .quarto-title-authors { justify-content: flex-start; }
+  .quarto-title-author  { padding-left: 0; }
+  .quarto-title-author-name, .date { color: $tud-grey; font-size: 0.8em; }
+}
+
+// Cyan bullets
+.reveal ul li::marker { color: $tud-cyan; }
+
+// White logo, bottom-left inside the bar
+.reveal .slide-logo {
+  left: 2.2% !important;
+  right: auto !important;
+  bottom: 3% !important;
+  width: 13% !important;
+  height: auto !important;
+  max-height: none !important;
+  max-width: none !important;
+}
+
+// Slide number bottom-right in cyan, as in the template
+.reveal .slide-number {
+  color: $tud-cyan !important;
+  background: none !important;
+  font-size: 18px !important;
+  top: auto !important;
+  bottom: 1.5% !important;
+  right: 1.5% !important;
+}
+.reveal.on-title .slide-number { display: none !important; }
+
+// Highlight box and inline highlight
+.callout-tud {
+  border-left: 6px solid $tud-cyan;
+  background: rgba(0, 166, 214, 0.08);
+  padding: 0.4em 0.8em;
+}
+.hl { color: $tud-cyan; font-weight: 600; }

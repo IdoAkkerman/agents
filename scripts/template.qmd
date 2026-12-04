@@ -1,0 +1,68 @@
+---
+title: "Title of the talk"
+subtitle: "Subtitle"
+author: "Your Name"
+date: today
+format: tudelft-revealjs
+---
+
+## Bullets
+
+- First point
+- Second point with inline math $E = mc^2$
+
+::: {.notes}
+Speaker notes: press S during the talk.
+:::
+
+## Equation
+
+$$
+\partial_t u = \alpha \nabla^2 u
+$$
+
+. . .
+
+::: {.callout-tud}
+Appears on the next click.
+:::
+
+## Animated formula {auto-animate=true}
+
+::: {data-id="eq"}
+$$ \partial_t u = \alpha \nabla^2 u $$
+:::
+
+## Animated formula {auto-animate=true}
+
+Discretised:
+
+::: {data-id="eq"}
+$$ \partial_t u = \alpha \nabla^2 u $$
+:::
+
+$$ u^{n+1}_{i} = u^{n}_{i} + \frac{\alpha\,\Delta t}{h^2}\left(u^n_{i+1} - 2u^n_{i} + u^n_{i-1}\right) $$
+
+## Figure and text
+
+:::: {.columns}
+::: {.column width="55%"}
+<!-- ![](media/figure.svg){width="100%"} -->
+*figure here*
+:::
+::: {.column width="45%"}
+::: {.incremental}
+- Point appears
+- Then this one
+:::
+:::
+::::
+
+## Movie
+
+<!-- <video src="media/movie.mp4" controls loop muted width="600"></video> -->
+*movie here*
+
+## {background-color="#00A6D6"}
+
+[Questions?]{style="color:white; font-size:2.5em;"}
