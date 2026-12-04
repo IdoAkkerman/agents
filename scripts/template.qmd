@@ -1,3 +1,12 @@
+<!--
+Make html: quarto render *.qmd
+Make pdf:  npx decktape reveal *.html *.pdf
+
+
+View html: quarto preview *.qmd          This needs a mathjax in local directory
+Install:   npm install -g mathjax@3
+-->
+
 ---
 title: "Title of the talk"
 subtitle: "Subtitle"
