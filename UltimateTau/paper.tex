@@ -1,0 +1,1294 @@
+%\documentclass[twocolumn,10pt]{article}
+%\documentclass[11pt]{article}
+\documentclass[3p]{elsarticle}
+
+%\usepackage{setspace}
+%\doublespacing
+
+%\usepackage{lineno}
+%\linenumbers
+
+\usepackage{mathtools}
+\usepackage{amsmath,amsfonts,amssymb,amsbsy,amscd}
+\usepackage{graphicx}
+\usepackage{mathrsfs,array}
+\usepackage{verbatim} 
+\usepackage{subfig}
+
+\usepackage[section,subsection,subsubsection]{extraplaceins}
+%%\usepackage[section,subsection,subsubsection]{placeins}
+
+%\usepackage[sort&compress,numbers,square]{natbib}
+
+%\usepackage{amsthm}
+%\newtheorem{theorem}{Theorem}
+%\newtheorem{definition}{Definition}
+
+%\usepackage[]{algorithm2e}
+
+%\newtheorem{thm}{Theorem}
+%\newtheorem{lem}[thm]{Lemma}
+%\newdefinition{rmk}{Remark}
+%\newproof{pf}{Proof}
+%\newproof{pot}{Proof of Theorem \ref{thm2}}
+
+%\widowpenalty=10000
+%\clubpenalty=10000
+
+% Our own definitions
+\input{declarations}
+
+\newcommand{\vertiii}[1]{{\left\vert\kern-0.25ex\left\vert\kern-0.25ex\left\vert #1 
+    \right\vert\kern-0.25ex\right\vert\kern-0.25ex\right\vert}}
+
+\DeclareMathOperator{\essinf}{ess~inf}
+\DeclareMathOperator{\esssup}{ess~sup}
+
+\newcommand{\tnorm}[1]{\left\vert\!\left\vert\!\left\vert #1 \right\vert\!\right\vert\!\right\vert}
+%=============================================
+\begin{document}
+
+\begin{frontmatter}
+
+\title{Tau}
+
+\author{Ido Akkerman}
+%\\  \it\small  Assistant Professor}
+\address{ Mechanical, Maritime and Materials Engineering Department  \\ 
+ Delft University of Technology}
+\date{\today}
+
+\begin{abstract}
+
+In \cite{AkBaBeFaKe12,Akkerman2012}
+\end{abstract}
+
+\begin{keyword}
+level-set \sep arbitrary meshes \sep smooth Heaviside \sep  implicit redistancing
+\end{keyword}
+
+\end{frontmatter}
+
+%=============================================
+\section{Introduction}
+\label{sec:intro}
+%=============================================
+\begin{align}
+{\bf a}\cdot \nabla\phi - \nabla\cdot \kappa \nabla \phi =&f  \\
+\phi =& 0
+\end{align}
+With $\nabla \cdot \bf{a} = 0$ and $\kappa > 0$
+
+
+\subsection{Galerkin}
+
+\begin{align}
+(w,{\bf a}\cdot \nabla\phi) +  (\nabla w, \kappa \nabla \phi) =&(w,f) 
+\end{align}
+
+
+\begin{align}
+B(w,w) = \| \kappa^{1/2} \nabla w\|^2
+\end{align}
+
+\begin{align}
+B(w,\phi) \leq \| \kappa^{-1/2} {\bf a} w\| \| \kappa^{1/2} \nabla\phi\| +  \|\kappa^{1/2}\nabla w\| \kappa^{1/2} \nabla \phi\|
+\end{align}
+
+\begin{align}
+ \| \kappa^{1/2} \nabla e\|^2 = 
+B(e,e) =B(\eta,e)
+\leq \| \kappa^{-1/2} {\bf a} \eta\| \| \kappa^{1/2} \nabla e\| +  \|\kappa^{1/2}\nabla  \eta\| \kappa^{1/2} \nabla e\|
+\end{align}
+
+\begin{align}
+ \| \kappa^{1/2} \nabla e\|  
+\leq \| \kappa^{-1/2} {\bf a} \eta\| +  \|\kappa^{1/2}\nabla  \eta\|
+\end{align}
+
+
+
+
+
+
+\begin{align}
+\| \kappa^{1/2}\nabla e\|  \leq
+\esssup \left (\frac{\| \bf a\|}{\kappa^{1/2} } \right )  \|\eta\| + \| \kappa^{1/2} \nabla  \eta\|
+\end{align}
+
+
+\begin{align}
+\essinf \kappa^{1/2}  \| \nabla e\|  \leq
+\esssup \left (\frac{\| \bf a\|}{\kappa^{1/2} } \right )  \|\eta\| + \esssup \kappa^{1/2}\| \nabla  \eta\|
+\end{align}
+
+
+\begin{align}
+\| \nabla e\|  \leq
+\frac{\esssup \left (\frac{\| \bf a\|}{\kappa^{1/2} } \right )}{\essinf \kappa^{1/2} }  \|\eta\| + \frac{\esssup \kappa^{1/2}}{\essinf \kappa^{1/2} } \| \nabla  \eta\|
+\end{align}
+
+
+\begin{align}
+\| \nabla e\|  \leq
+\frac{\esssup \left (\| \bf a\|  \right )}{ \kappa }  \|\eta\| + \| \nabla  \eta\|
+\end{align}
+
+\subsection{SUPG - convection only}
+
+The ubiquitous weak form reads
+\begin{align}
+(w,{\bf a}\cdot \nabla\phi) 
++(\tau{\bf a}\cdot \nabla w , {\bf a}\cdot \nabla\phi)=&(w,f) 
++(\tau{\bf a}\cdot \nabla w , f)
+\end{align}
+For the SUPG formulation the coercivity is,
+\begin{align}
+B(w,w) 
+= &
+\|\tau^{1/2}{\bf a}\cdot \nabla w\|^2
+\label{eq:supg-coercivity-conv}
+\end{align}
+while the boundedness can be stated as,
+\begin{align}
+B(w,\phi) 
+=&
+  - (\tau^{1/2}{\bf a}\cdot \nabla  w , \tau^{-1/2} \phi)
++(\tau{\bf a}\cdot \nabla w , {\bf a}\cdot \nabla \phi)\nn\\
+\leq&
+     \| \tau^{1/2} {\bf a}\cdot \nabla w \|  \|  \tau^{1/2}{\bf a}\cdot \nabla \phi - \tau^{-1/2} \phi \|
+    \label{eq:supg-boundedness}
+\end{align}
+
+
+To arrive at an a-priori error estimate we use steps similar to the ones in Cea's lemma.
+First we introduce the error
+\begin{align}
+ e =& u^h - u 
+\end{align}
+we note that this error $e$ can be subdivided as
+\begin{align}
+ e =& \eta  + e^h
+ \end{align}
+where $e^h$ is in the discrete space, and due to the formulation, while 
+$\eta$ is the interpolation error due to the approximate nature of this discrete space.
+$\eta$ is in the complement of the discrete space.
+
+
+Using Galerkin orthogonality we can relate the total error $e$ with the interpolation error 
+\begin{align}
+ B(e^h,e^h) = B(e^h,e - \eta) = - B(e^h,\eta)  \leq |B(e^h,\eta)|
+\end{align}
+
+using coercivity and boundedness relations, eq \eqref{eq:supg-coercivity} and \eqref{eq:supg-boundedness} respectively
+
+\begin{align}
+ \|\tau^{1/2}{\bf a}\cdot \nabla e^h\|^2 
+\leq & 
+ \| \tau^{1/2} {\bf a}\cdot \nabla e^h \| \|  \tau^{1/2}{\bf a}\cdot \nabla \eta  - \tau^{-1/2} \eta\|
+\end{align}
+
+\begin{align}
+ \|\tau^{1/2}{\bf a}\cdot \nabla e^h\|
+\leq & 
+\|  \tau^{1/2}{\bf a}\cdot \nabla \eta - \tau^{-1/2} \eta\| \nn\\
+\leq & 
+\|  \tau^{1/2}{\bf a}\cdot \nabla \eta\|  + \| \tau^{-1/2} \eta\|
+\end{align}
+The last norm on the right hand side can be used to find an optimal value for $\tau$. 
+
+
+
+
+\subsection{SUPG}
+
+The ubiquitous weak form reads
+\begin{align}
+(w,{\bf a}\cdot \nabla\phi) +  (\nabla w, \kappa \nabla \phi) 
++(\tau{\bf a}\cdot \nabla w , {\bf a}\cdot \nabla\phi - \nabla\cdot \kappa \nabla \phi)_{\tilde \Omega}=&(w,f) 
++(\tau{\bf a}\cdot \nabla w , f)_{\tilde \Omega}
+\end{align}
+where $\tilde \Omega = \cup  \Omega^{\circ}_e $ is the collection of element interiors. This technicality is ignored in the remainder.
+For the SUPG formulation the coercivity is,
+\begin{align}
+B(w,w) 
+= &\| \kappa^{1/2} \nabla w\|^2
++\|\tau^{1/2}{\bf a}\cdot \nabla w\|^2
+-(\tau^{1/2}{\bf a}\cdot \nabla w, \tau^{1/2}\nabla\cdot \kappa \nabla w) \nn\\
+\geq &\| \kappa^{1/2} \nabla w\|^2
++\|\tau^{1/2}{\bf a}\cdot \nabla w\|^2
+-\onehalf \|\tau^{1/2}{\bf a}\cdot \nabla w\|^2
+-\onehalf \| \tau^{1/2} \nabla \kappa \nabla w\|^2 \nn\\
+\geq & \onehalf \| \kappa^{1/2} \nabla w\|^2
++\onehalf \|\tau^{1/2}{\bf a}\cdot \nabla w\|^2
+\label{eq:supg-coercivity}
+\end{align}
+where we have assume $\tau$ is defined such that
+\begin{align}
+ \| \tau^{1/2} \nabla \kappa \nabla w\|^2
+\leq & \| \kappa^{1/2} \nabla w\|^2
+\label{eq:supg-coercivity-req}
+\end{align}
+while the boundedness can be stated as,
+\begin{align}
+B(w,\phi) 
+=&
+   (\nabla w, \kappa \nabla \phi) 
+  - (\tau^{1/2}{\bf a}\cdot \nabla  w , \tau^{-1/2} \phi)
++(\tau{\bf a}\cdot \nabla w , {\bf a}\cdot \nabla \phi - \nabla\cdot \kappa \nabla \phi )_{\tilde \Omega}\nn\\
+\leq&
+\| \kappa^{1/2} \nabla w\|\|\kappa^{1/2} \nabla \phi \| 
+    + \| \tau^{1/2} {\bf a}\cdot \nabla w \|  \|  \tau^{1/2}{\bf a}\cdot \nabla \phi - \tau^{1/2}\nabla\cdot \kappa \nabla \phi - \tau^{-1/2} \phi \|
+    \label{eq:supg-boundedness}
+\end{align}
+
+
+To arrive at an a-priori error estimate we use steps similar to the ones in Cea's lemma.
+First we introduce the error
+\begin{align}
+ e =& u^h - u 
+\end{align}
+we note that this error $e$ can be subdivided as
+\begin{align}
+ e =& \eta  + e^h
+ \end{align}
+where $e^h$ is in the discrete space, and due to the formulation, while 
+$\eta$ is the interpolation error due to the approximate nature of this discrete space.
+$\eta$ is in the complement of the discrete space.
+
+
+Using Galerkin orthogonality we can relate the total error $e$ with the interpolation error 
+\begin{align}
+ B(e^h,e^h) = B(e^h,e - \eta) = - B(e^h,\eta)  \leq |B(e^h,\eta)|
+\end{align}
+
+using coercivity and boundedness relations, eq \eqref{eq:supg-coercivity} and \eqref{eq:supg-boundedness} respectively
+
+\begin{align}
+\onehalf \| \kappa^{1/2} \nabla e^h\|^2
++\onehalf \|\tau^{1/2}{\bf a}\cdot \nabla e^h\|^2 
+\leq & \| \kappa^{1/2} \nabla e^h\|\|\kappa^{1/2} \nabla \eta \| \nn\\
+   &  + \| \tau^{1/2} {\bf a}\cdot \nabla e^h \| \|  \tau^{1/2}{\bf a}\cdot \nabla \eta - \tau^{1/2}\nabla\cdot \kappa \nabla \eta - \tau^{-1/2} \eta\|
+\end{align}
+For convenience we define the coercivity norm
+\begin{align}
+ \tnorm{e^h}^2= \| \kappa^{1/2} \nabla e^h\|^2 + \|\tau^{1/2}{\bf a}\cdot \nabla e^h\|^2 
+\end{align}
+and realize
+\begin{align}
+ \tnorm{e^h} \geq&  \| \kappa^{1/2} \nabla e^h\| \\
+  \tnorm{e^h} \geq&   \|\tau^{1/2}{\bf a}\cdot \nabla e^h\| 
+\end{align}
+
+Therefor Cea's lemma directly leads to
+\begin{align}
+\| \kappa^{1/2} \nabla e^h\|^2 + \|\tau^{1/2}{\bf a}\cdot \nabla e^h\|^2 
+\leq & \|\kappa^{1/2} \nabla \eta \|   + \|  \tau^{1/2}{\bf a}\cdot \nabla \eta - \tau^{1/2}\nabla\cdot \kappa \nabla \eta - \tau^{-1/2} \eta\|
+\end{align}
+\begin{align}
+ \tnorm{e^h}
+\leq & \|\kappa^{1/2} \nabla \eta \|   + \|  \tau^{1/2}{\bf a}\cdot \nabla \eta - \tau^{1/2}\nabla\cdot \kappa \nabla \eta - \tau^{-1/2} \eta\|
+\end{align}
+\begin{align}
+\| \kappa^{1/2} \nabla e^h\| + \|\tau^{1/2}{\bf a}\cdot \nabla e^h\|
+\leq & \|\kappa^{1/2} \nabla \eta \|   + \|  \tau^{1/2}{\bf a}\cdot \nabla \eta - \tau^{1/2}\nabla\cdot \kappa \nabla \eta - \tau^{-1/2} \eta\|
+\end{align}
+
+\begin{align}
+\|  \tau^{1/2}{\bf a}\cdot \nabla \eta - \tau^{1/2}\nabla\cdot \kappa \nabla \eta - \tau^{-1/2} \eta\| \leq 
+(\alpha -1)\| \kappa^{1/2} \nabla \eta\|^2 +\alpha \|\tau^{1/2}{\bf a}\cdot \nabla \eta\|^2 
+\end{align}
+
+\begin{align}
+\| \kappa^{1/2} \nabla e^h\| + \|\tau^{1/2}{\bf a}\cdot \nabla e^h\|
+\leq & \alpha  \|\kappa^{1/2} \nabla \eta \|   + \alpha \|  \tau^{1/2}{\bf a}\cdot \nabla \eta \eta\|
+\end{align}
+
+\begin{align}
+ \tnorm{e^h}
+\leq & \alpha  \tnorm{\eta}
+\end{align}
+
+
+
+\begin{align}
+ \tnorm{e^h}
+\leq & \|\kappa^{1/2} \nabla \eta \|   + \|  \tau^{1/2}{\bf a}\cdot \nabla \eta - \tau^{1/2}\nabla\cdot \kappa \nabla \eta - \tau^{-1/2} \eta\|
+\end{align}
+using the triangle inequality
+\begin{align}
+ \tnorm{e^h}
+\leq & \tnorm{\eta^h}  + \| \tau^{1/2}\nabla\cdot \kappa \nabla \eta + \tau^{-1/2} \eta\|
+\end{align}
+The last norm on the right hand side can be used to find an optimal value for $\tau$. 
+
+\begin{align}
+   \|\tau^{1/2}{\bf a}\cdot \nabla e^h\| 
+\leq & \|\kappa^{1/2} \nabla \eta \|   + \|  \tau^{1/2}{\bf a}\cdot \nabla \eta - \tau^{1/2}\nabla\cdot \kappa \nabla \eta - \tau^{-1/2} \eta\|
+\end{align}
+
+
+IS THIS TRUE??
+
+\begin{align}
+ \|\kappa^{1/2} \nabla e^h \|  
+\leq & \|\kappa^{1/2} \nabla \eta \|   + \|  \tau^{1/2}{\bf a}\cdot \nabla \eta - \tau^{1/2}\nabla\cdot \kappa \nabla \eta - \tau^{-1/2} \eta\|
+\end{align}
+ 
+ \begin{align}
+   \|\tau^{1/2}{\bf a}\cdot \nabla e^h\| 
+\leq & \|  \tau^{1/2}{\bf a}\cdot \nabla \eta - \tau^{1/2}\nabla\cdot \kappa \nabla \eta - \tau^{-1/2} \eta\|
+\end{align}
+
+
+\begin{align}
+  \inf \tau^{1/2}\|{\bf a}\cdot \nabla e^h\| 
+\leq & \|\kappa^{1/2} \nabla \eta \|   + \|  \tau^{1/2}{\bf a}\cdot \nabla \eta - \tau^{1/2}\nabla\cdot \kappa \nabla \eta - \tau^{-1/2} \eta\|
+\end{align}
+
+\begin{align}
+\sum_e  \inf_e \tau^{1/2}\|{\bf a}\cdot \nabla e^h\|_e 
+\leq &\sum_e  \|\kappa^{1/2} \nabla \eta \|_e   +\sum_e  \|  \tau^{1/2}{\bf a}\cdot \nabla \eta - \tau^{1/2}\nabla\cdot \kappa \nabla \eta - \tau^{-1/2} \eta\|_e
+\end{align}
+
+
+\begin{align}
+\sum_e  \inf_e \tau^{1/2}\|{\bf a}\cdot \nabla e^h\|_e 
+\leq &\sum_e  \|\kappa^{1/2} \nabla \eta \|_e   +  \|  \tau^{1/2}{\bf a}\cdot \nabla \eta - \tau^{1/2}\nabla\cdot \kappa \nabla \eta - \tau^{-1/2} \eta\|_e
+\end{align}
+
+NOT TRUE BUT PERHAPS USEFULL
+\begin{align}
+\|{\bf a}\cdot \nabla e^h\|_e 
+\leq & \left \|\frac{\kappa^{1/2}}{  \inf_e \tau^{1/2}} \nabla \eta \right\|_e   +  \left \|  \frac{\tau^{1/2}}{  \inf_e \tau^{1/2}}{\bf a}\cdot \nabla \eta - \frac{\tau^{1/2}}{  \inf_e \tau^{1/2}}\nabla\cdot \kappa \nabla \eta - \frac{1}{\tau^{1/2}  \inf_e \tau^{1/2}} \eta \right \|_e
+\end{align}
+
+
+\begin{align}
+  \inf_e \tau^{1/2}\|{\bf a}\cdot \nabla e^h\|_e 
+\leq & \|\kappa^{1/2} \nabla \eta \|_e   +  \|  \tau^{1/2}{\bf a}\cdot \nabla \eta - \tau^{1/2}\nabla\cdot \kappa \nabla \eta -  \tau^{-1/2}\eta\|_e
+\end{align}
+
+\subsection{Global}
+\begin{align}
+ \|  \tau^{1/2}{\bf a}\cdot \nabla \eta - \tau^{1/2}\nabla\cdot \kappa \nabla \eta - \tau^{-1/2} \eta\| \leq
+ \|  \tau^{1/2}{\bf a}\cdot \nabla \eta\|  +\| \tau^{1/2}\nabla\cdot \kappa \nabla \eta - \tau^{-1/2} \eta\|
+\end{align}
+
+Optimal ?? --> split the difference
+\begin{align}
+ \|  \tau^{1/2}{\bf a}\cdot \nabla \eta- \tau^{1/2}\nabla\cdot \kappa \nabla \eta\|  =& \| \ \tau^{-1/2} \eta\|\\
+  \|  \tau^{1/2}{\bf a}\cdot \nabla \eta- \tau^{1/2}\nabla\cdot \kappa \nabla \eta\|^2  =& \|  \tau^{-1/2} \eta\|^2
+\end{align}
+
+
+\begin{align}
+({\bf a}\cdot \nabla w- \nabla\cdot \kappa \nabla w,
+ \tau ( {\bf a}\cdot \nabla \eta- \nabla\cdot \kappa \nabla \eta))  =& (w,  \tau^{-1} \eta)
+\end{align}
+
+
+\subsection{Local}
+\begin{align}
+ \|  \tau^{1/2}\nabla\cdot \kappa \nabla \eta + \tau^{-1/2} \eta\|
+ =& \sum  \|  \tau^{1/2}\nabla\cdot \kappa \nabla \eta  + \tau^{-1/2} \eta\|_e\nn \\
+  \leq&  \sum \tau^{1/2}  \|    \nabla \kappa \cdot \nabla \eta +  \kappa \Delta \eta \|_e  + \tau ^{-1/2}\|  \eta\|_e\nn \\
+%  \leq&  \sum \tau^{1/2} \left  \|  ({\bf a} -  \nabla \kappa) \cdot \frac{\partial \xi}{\partial x} \frac{\partial \eta}{\partial \xi} 
+%  -  \kappa  \frac{\partial^2 \xi}{\partial x \partial x}   \frac{\partial \eta}{\partial \xi} 
+ %  -  \kappa  \frac{\partial \xi}{\partial x}   \frac{\partial \xi}{\partial x} \frac{\partial^2 \eta}{\partial \xi \partial \xi}  \right \| _e
+%   + \tau ^{-1/2}\|  \eta\|_e\nn \\
+     \leq&  \sum \tau^{1/2} \left  \| \left (  \nabla \kappa \cdot \frac{\partial \xi}{\partial x}
+  +  \kappa  \frac{\partial^2 \xi}{\partial x \partial x}   \right )  \frac{\partial \eta}{\partial \xi} 
+   +  \kappa  \frac{\partial \xi}{\partial x}   \frac{\partial \xi}{\partial x} \frac{\partial^2 \eta}{\partial \xi \partial \xi}  \right \|_e 
+   + \tau ^{-1/2}\|  \eta\|_e \nn \\
+      \leq&  \sum \tau^{1/2} \left  \| \left (   \nabla \kappa \cdot \frac{\partial \xi}{\partial x}
+  +  \kappa  \frac{\partial^2 \xi}{\partial x \partial x}   \right )  \frac{\partial \eta}{\partial \xi} \right \|_e 
+   +\tau^{1/2} \left  \|  \kappa  \frac{\partial \xi}{\partial x}   \frac{\partial \xi}{\partial x} \frac{\partial^2 \eta}{\partial \xi \partial \xi}  \right \|_e 
+   + \tau ^{-1/2}\|  \eta\|_e \nn \\
+      \leq&  \sum \tau^{1/2} \left  \| \left (  \nabla \kappa \cdot \frac{\partial \xi}{\partial x}
+  + \kappa  \frac{\partial^2 \xi}{\partial x \partial x}   \right )  \frac{\partial \eta}{\partial \xi}  J^{1/2}\right \|_\square
+   +\tau^{1/2} \left  \|  \kappa  \frac{\partial \xi}{\partial x}   \frac{\partial \xi}{\partial x} \frac{\partial^2 \eta}{\partial \xi \partial \xi} J^{1/2} \right \|_\square
+   + \tau ^{-1/2}\|  \eta J^{1/2}\|_\square\nn \\
+      \leq& 
+       \sum \tau^{1/2} \esssup_{\Omega_e} \left (\left |  \nabla \kappa \cdot \frac{\partial \xi}{\partial x}
+  +  \kappa  \frac{\partial^2 \xi}{\partial x \partial x}   \right | J^{1/2}  \right )\left  \|  \frac{\partial \eta}{\partial \xi}  \right \|_\square
+  \nn\\ & \qquad +\tau^{1/2}\esssup_{\Omega_e} \left  (\kappa  \left | \frac{\partial \xi}{\partial x}  \frac{\partial \xi}{\partial x}  \right | J^{1/2}  \right ) \left  \|  \frac{\partial^2 \eta}{\partial \xi \partial \xi} \right \|_\square
+   \nn\\ & \qquad  + \tau ^{-1/2} \esssup_{\Omega_e} \left ( J^{1/2} \right ) \|  \eta \|_\square
+\end{align}
+
+\begin{align}
+ C_1=&\frac {\left  \|  \frac{\partial \eta}{\partial \xi }  \right \|_\square }{\| \eta\|_\square } = \onehalf \pi \sqrt{d}\\
+C_2 =&\frac { \left  \| \frac{\partial^2 \eta}{\partial \xi \partial \xi}  \right \|_\square }{\| \eta\|_\square } = \onequart \pi^2  d\\
+\end{align}
+Poincaré–Friedrichs inequalities
+
+
+\begin{align}
+ \|  \tau^{1/2}\nabla\cdot \kappa \nabla \eta + \tau^{-1/2} \eta\|
+      \leq& 
+       \sum \tau_e^{1/2} \esssup_{\Omega_e} \left (\left |  \nabla \kappa \cdot \frac{\partial \xi}{\partial x}
+  +  \kappa  \frac{\partial^2 \xi}{\partial x \partial x}   \right | J^{1/2}  \right ) C_1  \|  \eta   \|_\square
+  \nn\\ & \qquad +\tau_e^{1/2}\esssup_{\Omega_e} \left  (\kappa  \left | \frac{\partial \xi}{\partial x}  \frac{\partial \xi}{\partial x} \right | J^{1/2}  \right )C_2  \|   \eta\|_\square
+   \nn\\ & \qquad  + \tau_e ^{-1/2} \esssup_{\Omega_e} \left ( J^{1/2} \right ) \|  \eta \|_\square
+\end{align}
+
+
+\begin{align}
+\tau_e = \frac{\esssup_{\Omega_e} \left ( J^{1/2} \right ) }{
+ \esssup_{\Omega_e} \left (\left | ({\bf a} -  \nabla \kappa) \cdot \frac{\partial \xi}{\partial x}
+  -  \kappa  \frac{\partial^2 \xi}{\partial x \partial x}   \right | J^{1/2}  \right ) C_1
+   + \esssup_{\Omega_e} \left  (\kappa  \left | \frac{\partial \xi}{\partial x} \frac{\partial \xi}{\partial x}  \right | J^{1/2}  \right ) C_2
+   }
+\end{align}
+
+
+\begin{align}
+ \|  \tau^{1/2}\nabla\cdot \kappa \nabla \eta + \tau^{-1/2} \eta\|
+      \leq \\ %& 
+       \sum \left (  \esssup_{\Omega_e} \left (\left |  \nabla \kappa \cdot \frac{\partial \xi}{\partial x}
+  +  \kappa  \frac{\partial^2 \xi}{\partial x \partial x}   \right | J^{1/2}  \right ) C_1  
+ + \esssup_{\Omega_e} \left  (\kappa  \left | \frac{\partial \xi}{\partial x}  \frac{\partial \xi}{\partial x} \right | J^{1/2}  \right )C_2 \right )^{1/2}  
+\left  (  \esssup_{\Omega_e} \left ( J^{1/2} \right ) \right )^{1/2}    \|  \eta \|_\square
+\end{align}
+
+
+
+\begin{align}
+\alpha_e =  \left (  \esssup_{\Omega_e} \left (\left |  \nabla \kappa \cdot \frac{\partial \xi}{\partial x}
+  +  \kappa  \frac{\partial^2 \xi}{\partial x \partial x}   \right | J^{1/2}  \right ) C_1  
+ + \esssup_{\Omega_e} \left  (\kappa  \left | \frac{\partial \xi}{\partial x}  \frac{\partial \xi}{\partial x} \right | J^{1/2}  \right )C_2 \right )^{1/2}  
+\left  (  \esssup_{\Omega_e} \left ( J^{1/2} \right ) \right )^{1/2}
+\end{align}
+
+
+
+
+\begin{align}
+ \tnorm{e^h} \leq & \tnorm{ \eta^h}   + \sum \alpha_e \|  \eta \|_\square \\
+ \leq & \tnorm{ \eta^h}   + \sum \frac{\alpha_e}{\essinf (J^{1/2})} \|  \eta \|_e
+\end{align}
+
+\newpage
+\begin{align}
+ \|  \tau^{1/2}{\bf a}\cdot \nabla \eta - \tau^{1/2}\nabla\cdot \kappa \nabla \eta - \tau^{-1/2} \eta\|
+ =& \sum  \|  \tau^{1/2}{\bf a}\cdot \nabla \eta - \tau^{1/2}\nabla\cdot \kappa \nabla \eta - \tau^{-1/2} \eta\|_e\nn \\
+%  \leq&  \sum  \|  \tau^{1/2}{\bf a}\cdot \nabla \eta - \tau^{1/2}\nabla\cdot \kappa \nabla \eta \|  + \| \tau^{-1/2} \eta\|_e\nn \\
+  \leq&  \sum \tau^{1/2}  \|  ({\bf a} -  \nabla \kappa) \cdot \nabla \eta -  \kappa \Delta \eta \|  + \tau ^{-1/2}\|  \eta\|_e\nn \\
+%  \leq&  \sum \tau^{1/2} \left  \|  ({\bf a} -  \nabla \kappa) \cdot \frac{\partial \xi}{\partial x} \frac{\partial \eta}{\partial \xi} 
+%  -  \kappa  \frac{\partial^2 \xi}{\partial x \partial x}   \frac{\partial \eta}{\partial \xi} 
+ %  -  \kappa  \frac{\partial \xi}{\partial x}   \frac{\partial \xi}{\partial x} \frac{\partial^2 \eta}{\partial \xi \partial \xi}  \right \| _e
+%   + \tau ^{-1/2}\|  \eta\|_e\nn \\
+     \leq&  \sum \tau^{1/2} \left  \| \left ( ({\bf a} -  \nabla \kappa) \cdot \frac{\partial \xi}{\partial x}
+  -  \kappa  \frac{\partial^2 \xi}{\partial x \partial x}   \right )  \frac{\partial \eta}{\partial \xi} 
+   -  \kappa  \frac{\partial \xi}{\partial x}   \frac{\partial \xi}{\partial x} \frac{\partial^2 \eta}{\partial \xi \partial \xi}  \right \|_e 
+   + \tau ^{-1/2}\|  \eta\|_e \nn \\
+      \leq&  \sum \tau^{1/2} \left  \| \left ( ({\bf a} -  \nabla \kappa) \cdot \frac{\partial \xi}{\partial x}
+  -  \kappa  \frac{\partial^2 \xi}{\partial x \partial x}   \right )  \frac{\partial \eta}{\partial \xi} \right \|_e 
+   +\tau^{1/2} \left  \|  \kappa  \frac{\partial \xi}{\partial x}   \frac{\partial \xi}{\partial x} \frac{\partial^2 \eta}{\partial \xi \partial \xi}  \right \|_e 
+   + \tau ^{-1/2}\|  \eta\|_e
+\end{align}
+
+\begin{comment}
+\begin{align}
+f=
+ \tau^{1/2} \left  \| \left ( ({\bf a} -  \nabla \kappa) \cdot \frac{\partial \xi}{\partial x}
+  -  \kappa  \frac{\partial^2 \xi}{\partial x \partial x}   \right )  \frac{\partial \eta}{\partial \xi} 
+   -  \kappa  \frac{\partial \xi}{\partial x}   \frac{\partial \xi}{\partial x} \frac{\partial^2 \eta}{\partial \xi \partial \xi}  \right \|_e 
+   + \tau ^{-1/2}\|  \eta\|_e
+\end{align}
+\end{comment}
+
+\begin{align}
+%f'=
+ \onehalf \tau^{-1/2} \left  \| \left ( ({\bf a} -  \nabla \kappa) \cdot \frac{\partial \xi}{\partial x}
+  -  \kappa  \frac{\partial^2 \xi}{\partial x \partial x}   \right )  \frac{\partial \eta}{\partial \xi} 
+   -  \kappa  \frac{\partial \xi}{\partial x}   \frac{\partial \xi}{\partial x} \frac{\partial^2 \eta}{\partial \xi \partial \xi}  \right \|_e 
+- \onehalf  \tau ^{-3/2}\|  \eta\|_e =0
+\end{align}
+
+\begin{align}
+ \left  \| \left ( ({\bf a} -  \nabla \kappa) \cdot \frac{\partial \xi}{\partial x}
+  -  \kappa  \frac{\partial^2 \xi}{\partial x \partial x}   \right )  \frac{\partial \eta}{\partial \xi} 
+   -  \kappa  \frac{\partial \xi}{\partial x}   \frac{\partial \xi}{\partial x} \frac{\partial^2 \eta}{\partial \xi \partial \xi}  \right \|_e 
+-  \tau ^{-1}\|  \eta\|_e =0
+\end{align}
+\begin{align}
+\tau = \frac{\|  \eta\|_e}
+ {\left  \| \left ( ({\bf a} -  \nabla \kappa) \cdot \frac{\partial \xi}{\partial x}
+  -  \kappa  \frac{\partial^2 \xi}{\partial x \partial x}   \right )  \frac{\partial \eta}{\partial \xi} 
+   -  \kappa  \frac{\partial \xi}{\partial x}   \frac{\partial \xi}{\partial x} \frac{\partial^2 \eta}{\partial \xi \partial \xi}  \right \|_e }
+\end{align}
+
+\begin{align}
+\tau = \frac{\|  \eta\|_e}
+ {\left  \| \left ( ({\bf a} -  \nabla \kappa) \cdot \frac{\partial \xi}{\partial x}
+  -  \kappa  \frac{\partial^2 \xi}{\partial x \partial x}   \right )  \frac{\partial \eta}{\partial \xi}  \right \|_e
+   +\left  \|   \kappa  \frac{\partial \xi}{\partial x}   \frac{\partial \xi}{\partial x} \frac{\partial^2 \eta}{\partial \xi \partial \xi}  \right \|_e }
+\end{align}
+
+
+\begin{align}
+\tau = \frac{1}
+ {\frac{\left  \| \left ( ({\bf a} -  \nabla \kappa) \cdot \frac{\partial \xi}{\partial x}
+  -  \kappa  \frac{\partial^2 \xi}{\partial x \partial x}   \right )  \frac{\partial \eta}{\partial \xi}  \right \|_e}{\|  \eta\|_e}
+   +\frac{\left  \|   \kappa  \frac{\partial \xi}{\partial x}   \frac{\partial \xi}{\partial x}   \frac{\partial^2 \eta}{\partial \xi \partial \xi}  \right \|_e }{\| \eta\|_e}. }
+\end{align}
+
+
+\begin{align}
+\tau = \frac{1}
+ {\esssup_{\Omega_e} \left  (  ({\bf a} -  \nabla \kappa) \cdot \frac{\partial \xi}{\partial x}
+  -  \kappa  \frac{\partial^2 \xi}{\partial x \partial x}     \right ) C_1
+   + \esssup_{\Omega_e} \left  (   \kappa  \frac{\partial \xi}{\partial x}   \frac{\partial \xi}{\partial x}  \right ) C_2}
+\end{align}
+where
+\begin{align}
+ C_1=&\frac {\left  \|  \frac{\partial \eta}{\partial \xi }  \right \|_e }{\| \eta\|_e }\\
+C_2 =&\frac { \left  \| \frac{\partial^2 \eta}{\partial \xi \partial \xi}  \right \|_e }{\| \eta\|_e }
+\end{align}
+are poincare type estimates on element level
+
+\begin{align}
+\tau = \frac{1}
+ {\esssup_{\Omega_e} \left  (  {\bf a} -  \nabla \kappa \right ) C_1
+   + \esssup_{\Omega_e}   \kappa  C_2}
+\end{align}
+
+\begin{align}
+ C_1=&\frac {\left  \|  \frac{\partial \eta}{\partial x }  \right \|_e }{\| \eta\|_e }\\
+C_2 =&\frac { \left  \| \frac{\partial^2 \eta}{\partial x \partial x}  \right \|_e }{\| \eta\|_e }
+\end{align}
+
+\newpage
+
+The last norm on the right hand side can be used to find an nearly optimal value for $\tau$. This would ignore the dependence  $\tnorm{\cdot}$ on $\tau$
+
+\begin{align}
+ \|  \tau^{1/2}{\bf a}\cdot \nabla \eta - \tau^{1/2}\nabla\cdot \kappa \nabla \eta - \tau^{-1/2} \eta\|
+ =& \sum  \|  \tau^{1/2}{\bf a}\cdot \nabla \eta - \tau^{1/2}\nabla\cdot \kappa \nabla \eta - \tau^{-1/2} \eta\|_e\nn \\
+%  \leq&  \sum  \|  \tau^{1/2}{\bf a}\cdot \nabla \eta - \tau^{1/2}\nabla\cdot \kappa \nabla \eta \|  + \| \tau^{-1/2} \eta\|_e\nn \\
+  \leq&  \sum \tau^{1/2}  \|  ({\bf a} -  \nabla \kappa) \cdot \nabla \eta -  \kappa \Delta \eta \|  + \tau ^{-1/2}\|  \eta\|_e\nn \\
+%  \leq&  \sum \tau^{1/2} \left  \|  ({\bf a} -  \nabla \kappa) \cdot \frac{\partial \xi}{\partial x} \frac{\partial \eta}{\partial \xi} 
+%  -  \kappa  \frac{\partial^2 \xi}{\partial x \partial x}   \frac{\partial \eta}{\partial \xi} 
+ %  -  \kappa  \frac{\partial \xi}{\partial x}   \frac{\partial \xi}{\partial x} \frac{\partial^2 \eta}{\partial \xi \partial \xi}  \right \| _e
+%   + \tau ^{-1/2}\|  \eta\|_e\nn \\
+     \leq&  \sum \tau^{1/2} \left  \| \left ( ({\bf a} -  \nabla \kappa) \cdot \frac{\partial \xi}{\partial x}
+  -  \kappa  \frac{\partial^2 \xi}{\partial x \partial x}   \right )  \frac{\partial \eta}{\partial \xi} 
+   -  \kappa  \frac{\partial \xi}{\partial x}   \frac{\partial \xi}{\partial x} \frac{\partial^2 \eta}{\partial \xi \partial \xi}  \right \|_e 
+   + \tau ^{-1/2}\|  \eta\|_e \nn \\
+      \leq&  \sum \tau^{1/2} \left  \| \left ( ({\bf a} -  \nabla \kappa) \cdot \frac{\partial \xi}{\partial x}
+  -  \kappa  \frac{\partial^2 \xi}{\partial x \partial x}   \right )  \frac{\partial \eta}{\partial \xi} \right \|_e 
+   +\tau^{1/2} \left  \|  \kappa  \frac{\partial \xi}{\partial x}   \frac{\partial \xi}{\partial x} \frac{\partial^2 \eta}{\partial \xi \partial \xi}  \right \|_e 
+   + \tau ^{-1/2}\|  \eta\|_e \nn \\
+      \leq&  \sum \tau^{1/2} \left  \| \left ( ({\bf a} -  \nabla \kappa) \cdot \frac{\partial \xi}{\partial x}
+  -  \kappa  \frac{\partial^2 \xi}{\partial x \partial x}   \right )  \frac{\partial \eta}{\partial \xi}  J^{1/2}\right \|_\square
+   +\tau^{1/2} \left  \|  \kappa  \frac{\partial \xi}{\partial x}   \frac{\partial \xi}{\partial x} \frac{\partial^2 \eta}{\partial \xi \partial \xi} J^{1/2} \right \|_\square
+   + \tau ^{-1/2}\|  \eta J^{1/2}\|_\square\nn \\
+      \leq& 
+       \sum \tau^{1/2} \esssup_{\Omega_e} \left (\left | ({\bf a} -  \nabla \kappa) \cdot \frac{\partial \xi}{\partial x}
+  -  \kappa  \frac{\partial^2 \xi}{\partial x \partial x}   \right | J^{1/2}  \right )\left  \|  \frac{\partial \eta}{\partial \xi}  \right \|_\square
+  \nn\\ & \qquad +\tau^{1/2}\esssup_{\Omega_e} \left  (\kappa  \left | \frac{\partial \xi}{\partial x} \right | J^{1/2}  \right ) \left  \|   \frac{\partial \xi}{\partial x} \frac{\partial^2 \eta}{\partial \xi \partial \xi} \right \|_\square
+   \nn\\ & \qquad  + \tau ^{-1/2} \esssup_{\Omega_e} \left ( J^{1/2} \right ) \|  \eta \|_\square
+\end{align}
+
+\begin{align}
+ C_1=&\frac {\left  \|  \frac{\partial \eta}{\partial \xi }  \right \|_\square }{\| \eta\|_\square } = \onehalf \pi \sqrt{d}\\
+C_2 =&\frac { \left  \| \frac{\partial^2 \eta}{\partial \xi \partial \xi}  \right \|_\square }{\| \eta\|_\square } = \onequart \pi^2  d\\
+\end{align}
+Poincaré–Friedrichs inequalities
+
+
+\begin{align}
+ \|  \tau^{1/2}{\bf a}\cdot \nabla \eta - \tau^{1/2}\nabla\cdot \kappa \nabla \eta - \tau^{-1/2} \eta\|
+      \leq& 
+       \sum \tau^{1/2} \esssup_{\Omega_e} \left (\left | ({\bf a} -  \nabla \kappa) \cdot \frac{\partial \xi}{\partial x}
+  -  \kappa  \frac{\partial^2 \xi}{\partial x \partial x}   \right | J^{1/2}  \right ) C_1  \|  \eta   \|_\square
+  \nn\\ & \qquad +\tau^{1/2}\esssup_{\Omega_e} \left  (\kappa  \left | \frac{\partial \xi}{\partial x} \right | J^{1/2}  \right )C_2  \|   \eta\|_\square
+   \nn\\ & \qquad  + \tau ^{-1/2} \esssup_{\Omega_e} \left ( J^{1/2} \right ) \|  \eta \|_\square
+\end{align}
+
+
+\begin{align}
+\tau = \frac{\esssup_{\Omega_e} \left ( J^{1/2} \right ) }{
+ \esssup_{\Omega_e} \left (\left | ({\bf a} -  \nabla \kappa) \cdot \frac{\partial \xi}{\partial x}
+  -  \kappa  \frac{\partial^2 \xi}{\partial x \partial x}   \right | J^{1/2}  \right ) C_1
+   + \esssup_{\Omega_e} \left  (\kappa  \left | \frac{\partial \xi}{\partial x} \right | J^{1/2}  \right ) C_2
+   }
+\end{align}
+
+
+\begin{align}
+ \|  \tau^{1/2}{\bf a}\cdot \nabla \eta - \tau^{1/2}\nabla\cdot \kappa \nabla \eta - \tau^{-1/2} \eta\|
+      \leq\\ 
+       \sum \sqrt{ \left ( \esssup_{\Omega_e} \left (\left | ({\bf a} -  \nabla \kappa) \cdot \frac{\partial \xi}{\partial x}
+  -  \kappa  \frac{\partial^2 \xi}{\partial x \partial x}   \right | J^{1/2}  \right ) C_1  
++\esssup_{\Omega_e} \left  (\kappa  \left | \frac{\partial \xi}{\partial x} \right | J^{1/2}  \right )C_2 \right ) 
+\left (  \esssup_{\Omega_e} \left ( J^{1/2} \right )  \right ) }\|  \eta \|_\square
+\end{align}
+
+
+
+\begin{align}
+\alpha_e =  \sqrt{ \left ( \esssup_{\Omega_e} \left (\left | ({\bf a} -  \nabla \kappa) \cdot \frac{\partial \xi}{\partial x}
+  -  \kappa  \frac{\partial^2 \xi}{\partial x \partial x}   \right | J^{1/2}  \right ) C_1  
++\esssup_{\Omega_e} \left  (\kappa  \left | \frac{\partial \xi}{\partial x} \right | J^{1/2}  \right )C_2 \right ) 
+\left (  \esssup_{\Omega_e} \left ( J^{1/2} \right )  \right ) }
+\end{align}
+
+
+
+
+\begin{align}
+ \tnorm{e^h}
+\leq & \|\kappa^{1/2} \nabla \eta \|   + \sum \alpha_e \|  \eta \|_\square
+\end{align}
+
+
+
+
+
+\begin{align}
+ \|  \tau^{1/2}{\bf a}\cdot \nabla \eta - \tau^{1/2}\nabla\cdot \kappa \nabla \eta - \tau^{-1/2} \eta\|
+      \leq& 
+       \sum \tau^{1/2} \esssup_{\Omega_e} \left (\left | ({\bf a} -  \nabla \kappa) \cdot \frac{\partial \xi}{\partial x}
+  -  \kappa  \frac{\partial^2 \xi}{\partial x \partial x}   \right | J^{1/2}  \right )\left  \|  \frac{\partial \eta}{\partial \xi}  \right \|_\square
+  \nn\\ & \qquad +\tau^{1/2}\esssup_{\Omega_e} \left  (\kappa  \left | \frac{\partial \xi}{\partial x} \right | J^{1/2}  \right ) \left  \|   \frac{\partial \xi}{\partial x} \frac{\partial^2 \eta}{\partial \xi \partial \xi} \right \|_\square
+   \nn\\ & \qquad  + \tau ^{-1/2} \esssup_{\Omega_e} \left ( J^{1/2} \right ) \|  \eta \|_\square \nn\\
+         \leq& 
+       \sum \left (  \esssup_{\Omega_e} \left (\left | ({\bf a} -  \nabla \kappa) \cdot \frac{\partial \xi}{\partial x}
+  -  \kappa  \frac{\partial^2 \xi}{\partial x \partial x}   \right | J^{1/2}  \right )\left  \|  \frac{\partial \eta}{\partial \xi}  \right \|_\square
++\tau^{1/2}\esssup_{\Omega_e} \left  (\kappa  \left | \frac{\partial \xi}{\partial x} \right | J^{1/2}  \right ) \left  \|   \frac{\partial \xi}{\partial x} \frac{\partial^2 \eta}{\partial \xi \partial \xi} \right \|_\square \right ) \left ( \esssup_{\Omega_e} \left ( J^{1/2} \right ) \|  \eta \|_\square \right) 
+\end{align}
+
+
+
+\begin{align}
+ \|  \tau^{1/2}{\bf a}\cdot \nabla \eta - \tau^{1/2}\nabla\cdot \kappa \nabla \eta - \tau^{-1/2} \eta\| =
+\sqrt{  \| {\bf a}\cdot \nabla \eta - \nabla\cdot \kappa \nabla \eta \|  \| \eta\|  }
+\end{align}
+
+\begin{align}
+ \|  \tau^{1/2}{\bf a}\cdot \nabla \eta - \tau^{1/2}\nabla\cdot \kappa \nabla \eta - \tau^{-1/2} \eta\| =
+\| \sqrt{   ({\bf a}\cdot \nabla \eta - \nabla\cdot \kappa \nabla \eta ) \eta  } \|
+\end{align}
+
+
+
+\newpage
+\begin{align}
+\onehalf \| \kappa^{1/2} \nabla e^h\|^2
++\onehalf \|\tau^{1/2}{\bf a}\cdot \nabla e^h\|^2 
+\leq & \frac{1}{2\eps_1}\| \kappa^{1/2} \nabla e^h\|^2  + \frac{\eps_1}{2 }\|\kappa^{1/2} \nabla \eta \|^2 \nn\\
+   &  + \frac{1}{2\eps_2} \| \tau^{1/2} {\bf a}\cdot \nabla e^h \|^2
+    +\frac{\eps_2}{2 }\|  \tau^{1/2}{\bf a}\cdot \nabla \eta - \tau^{1/2}\nabla\cdot \kappa \nabla \eta - \tau^{-1/2} \eta\|^2
+\end{align}
+
+
+
+
+Reordering
+\begin{align}
+\left (\onehalf-\frac{1}{2\eps_1} \right ) \| \kappa^{1/2} \nabla e^h\|^2 
++\left (\onehalf- \frac{1}{2\eps_2}\right ) \|\tau^{1/2}{\bf a}\cdot \nabla e^h\|^2 
+\leq &  \frac{\eps_1}{2 }\|\kappa^{1/2} \nabla \eta \|^2 \nn\\
+   &   +\frac{\eps_2}{2 }\|  \tau^{1/2}{\bf a}\cdot \nabla \eta - \tau^{1/2}\nabla\cdot \kappa \nabla \eta - \tau^{-1/2} \eta\|^2
+\end{align}
+
+Choosing $\eps_1=\eps_2= 2 $,
+\begin{comment}
+\begin{align}
+\onequart \| \kappa^{1/2} \nabla e^h\|^2 
++\onequart\|\tau^{1/2}{\bf a}\cdot \nabla e^h\|^2 
+\leq &
+ 2\|\kappa^{1/2} \nabla \eta \|^2 
+ +2\|  \tau^{1/2}{\bf a}\cdot \nabla \eta - \tau^{1/2}\nabla\cdot \kappa \nabla \eta - \tau^{-1/2} \eta\|^2
+\end{align}
+Reorder
+\end{comment}
+\begin{align}
+ \| \kappa^{1/2} \nabla e^h\|^2 
++\|\tau^{1/2}{\bf a}\cdot \nabla e^h\|^2 
+\leq &
+ 8\|\kappa^{1/2} \nabla \eta \|^2 
+ +8\|  \tau^{1/2}{\bf a}\cdot \nabla \eta - \tau^{1/2}\nabla\cdot \kappa \nabla \eta - \tau^{-1/2} \eta\|^2
+ \nn\\=& 8\|\kappa^{1/2} \nabla \eta \|^2 
+ +8\|  \tau^{1/2}{\bf a}\cdot \nabla \eta - \tau^{1/2}(\nabla \kappa) \cdot(\nabla \eta) - \tau^{1/2} \kappa \Delta \eta  - \tau^{-1/2} \eta\|^2
+  \nn\\=& 8\|\kappa^{1/2} \nabla \eta \|^2 
+ +8\|  \tau^{1/2}({\bf a} - \nabla \kappa) \cdot(\nabla \eta) - \tau^{1/2} \kappa \Delta \eta  - \tau^{-1/2} \eta\|^2
+\end{align}
+
+
+
+
+
+Triangle ineq
+
+\begin{align}
+ \| \kappa^{1/2} \nabla e^h\|^2 
++\|\tau^{1/2}{\bf a}\cdot \nabla e^h\|^2 
+\leq &
+ 8\|\kappa^{1/2} \nabla \eta \|^2 
+ +8\|  \tau^{1/2}({\bf a} - \nabla \kappa) \cdot \nabla \eta  \|^2 
+  +8\|  \tau^{1/2} \kappa \Delta \eta  \|^2 
+ +8\| \tau^{-1/2} \eta\|^2\\
+ \leq &
+ 8\|\kappa^{1/2} \nabla \eta \|^2 
+ +8\sum \left ( \tau \esssup |{\bf a} - \nabla \kappa |^2 \| \nabla \eta  \|_e^2 
+  +  \tau \esssup \kappa^2 \|\Delta \eta  \|_e^2 
+ +\tau^{-1}\|  \eta\|_e^2 \right ) \\
+  \leq &
+ 8\|\kappa^{1/2} \nabla \eta \|^2 
+ +8\sum \left ( \tau \esssup |{\bf a} - \nabla \kappa |^2 C_1 \| \eta  \|_e^2 
+  +  \tau \esssup \kappa^2 C_2  \| \eta  \|_e^2 
+ +\tau^{-1}\|  \eta\|_e^2 \right )
+\end{align}
+
+\begin{align}
+f=
+ \tau \esssup |{\bf a} - \nabla \kappa |^2 C_1 \| \eta  \|_e^2 
+  +  \tau \esssup \kappa^2 C_2  \| \eta  \|_e^2 
+ +\tau^{-1}\|  \eta\|_e^2
+\end{align}
+
+\begin{align}
+f'=
+ \esssup |{\bf a} - \nabla \kappa |^2 C_1 \| \eta  \|_e^2 
+  +   \esssup \kappa^2 C_2  \| \eta  \|_e^2 
+ -\tau^{-2}\|  \eta\|_e^2 = 0
+\end{align}
+
+\begin{align}
+\tau^2 =& \frac{\|  \eta\|^2 }
+ {  \esssup |{\bf a} - \nabla \kappa |^2 C_1 \| \eta  \|_e^2 
+  +   \esssup \kappa^2 C_2  \| \eta  \|_e^2  }\\
+  =&\frac{1 }
+ {  \esssup |{\bf a} - \nabla \kappa |^2 C_1 
+  +   \esssup \kappa^2 C_2   }
+\end{align}
+
+Or
+
+\begin{align}
+ \| \kappa^{1/2} \nabla e^h\|^2 
++\|\tau^{1/2}{\bf a}\cdot \nabla e^h\|^2 
+\leq &
+ 8\|\kappa^{1/2} \nabla \eta \|^2 
+ +8\|  \tau^{1/2}({\bf a} - \nabla \kappa) \cdot \nabla \eta  \|^2 
+  +8\|  \tau^{1/2} \kappa \Delta \eta  \|^2 
+ +8\| \tau^{-1/2} \eta\|^2\\
+ \leq &
+ 8\|\kappa^{1/2} \nabla \eta \|^2 
+ +8\sum \left ( \tau \esssup |{\bf a} - \nabla \kappa |^2 \| \nabla \eta  \|_e^2 
+  +  \tau \esssup \kappa^2 \|\Delta \eta  \|_e^2 
+ +\tau^{-1}\|  \eta\|_e^2 \right ) \\
+  \leq &
+ 8\|\kappa^{1/2} \nabla \eta \|^2 
+ +8\sum \left ( \tau \esssup |{\bf a} - \nabla \kappa |^2 \| \nabla \eta  \|_e^2 
+  +  \tau \esssup \kappa^2 \|\Delta \eta  \|_e^2 
+ +\tau^{-1}C(\Omega)\|  \nabla \eta\|_e^2 \right ) \\
+\end{align}
+
+
+
+
+Or
+\begin{align}
+ \| \kappa^{1/2} \nabla e^h\|^2 
++\|\tau^{1/2}{\bf a}\cdot \nabla e^h\|^2 
+\leq & 8\|\kappa^{1/2} \nabla \eta \|^2 
+ +8\|  \tau^{1/2}({\bf a} - \nabla \kappa) \cdot(\nabla \eta)\|^2  +8\| \tau^{1/2} \kappa \Delta \eta \|^2  +8\| \tau^{-1/2} \eta\|^2
+\end{align}
+
+
+
+\begin{align}
+f=
+ \tau \| ({\bf a} - \nabla \kappa) \cdot \nabla \eta \|^2 
+ +\tau \| \Delta \eta \|^2 
+ +\tau^{-1}\|  \eta\|^2
+\end{align}
+
+\begin{align}
+f'=
+  \|  ({\bf a} - \nabla \kappa) \cdot \nabla \eta \|^2 
+ + \| \nabla\cdot \kappa \nabla \eta \|^2 
+ -\tau^{-2}\|  \eta\|^2 = 0
+\end{align}
+
+\begin{align}
+\tau^2 =& \frac{\|  \eta\|^2 }
+ { \|  ({\bf a} - \nabla \kappa) \cdot \nabla \eta \|^2  + \|  \kappa \Delta \eta \|^2 }
+ \nn\\
+=& \frac{\|  \eta\|^2 }
+ { \|  ({\bf a} - \nabla \kappa) \cdot \frac{\partial \xi}{\partial x}\nabla \eta_{\xi} \|^2  + \|  \kappa  \frac{\partial^2  \eta}{\partial \xi \partial \xi} \nabla \eta_{\xi} \nabla \eta_{\xi}^T  \|^2 }
+  \nn\\
+\approx& \frac{\|  \eta\|^2 }
+ { \|  ({\bf a} - \nabla \kappa) \cdot \frac{\partial \xi}{\partial x}\| C_1\| \eta \|^2  + \|  \kappa \nabla \eta_{\xi} \nabla \eta_{\xi}^T  \|^2 C_2\| \eta \|^2 }
+  \nn\\
+& \frac{1 }
+ {C_1 \|  ({\bf a} - \nabla \kappa) \cdot \frac{\partial \xi}{\partial x}\|^2   +C_2 \|  \kappa \nabla \eta_{\xi} \nabla \eta_{\xi}^T  \|^2 }
+\end{align}
+
+
+
+Reorder
+\begin{align}
+ \| \kappa^{1/2} \nabla e^h\|^2 
++\|\tau^{1/2}{\bf a}\cdot \nabla e^h\|^2 
+\leq & 8\|\kappa^{1/2} \nabla \eta \|^2 
+ \nn\\  & 
+ +8\|  \tau^{1/2}\left ( ({\bf a} - \nabla \kappa) \cdot\frac{\partial \xi}{\partial x} - \kappa  \frac{\partial^2 \xi}{\partial x \partial x}   \right)\nabla_\xi \eta 
+ - \tau^{1/2} \kappa \frac{\partial \xi}{\partial x} \frac{\partial \xi}{\partial x}^T \frac{\partial^2 \eta}{\partial \xi \partial \xi}  
+ - \tau^{-1/2} \eta\|^2
+\end{align}
+
+\begin{align}
+f=
+ \tau \| \left ( ({\bf a} - \nabla \kappa) \cdot\frac{\partial \xi}{\partial x} - \kappa  \frac{\partial^2 \xi}{\partial x \partial x}   \right)\nabla_\xi \eta  \|^2 
+ +\tau \| \kappa \frac{\partial \xi}{\partial x} \frac{\partial \xi}{\partial x}^T \frac{\partial^2 \eta}{\partial \xi \partial \xi}   \|^2 
+ +\tau^{-1}\|  \eta\|^2
+\end{align}
+
+\begin{align}
+f'=
+  \| \left ( ({\bf a} - \nabla \kappa) \cdot\frac{\partial \xi}{\partial x} - \kappa  \frac{\partial^2 \xi}{\partial x \partial x}   \right)\nabla_\xi \eta  \|^2 
+ + \| \kappa \frac{\partial \xi}{\partial x} \frac{\partial \xi}{\partial x}^T \frac{\partial^2 \eta}{\partial \xi \partial \xi}   \|^2 
+ -\tau^{-2}\|  \eta\|^2= 0
+\end{align}
+
+
+\begin{align}
+\tau^2 =& \frac{\|  \eta\|^2 }
+ {   \| \left ( ({\bf a} - \nabla \kappa) \cdot\frac{\partial \xi}{\partial x} - \kappa  \frac{\partial^2 \xi}{\partial x \partial x}   \right)\nabla_\xi \eta  \|^2 
+ + \| \kappa \frac{\partial \xi}{\partial x} \frac{\partial \xi}{\partial x}^T \frac{\partial^2 \eta}{\partial \xi \partial \xi}   \|^2  }
+ \nn\\
+\approx&\frac{\|  \eta\|^2 }
+ {   \| \left ( ({\bf a} - \nabla \kappa) \cdot\frac{\partial \xi}{\partial x} - \kappa  \frac{\partial^2 \xi}{\partial x \partial x}   \right)\|^2  C_1 \| \eta  \|^2 
+ + \| \kappa \frac{\partial \xi}{\partial x} \frac{\partial \xi}{\partial x}^T\|^2  C_2 \| \eta  \|^2   }
+ \nn\\
+\approx& \frac{1}
+ {   C_1\| \left ( ({\bf a} - \nabla \kappa) \cdot\frac{\partial \xi}{\partial x} - \kappa  \frac{\partial^2 \xi}{\partial x \partial x}   \right)\|^2  
+ + C_2 \| \kappa \frac{\partial \xi}{\partial x} \frac{\partial \xi}{\partial x}^T\|^2  }
+\end{align}
+
+\section{Bla}
+
+\eqref{eq:supg-coercivity-erq}
+\begin{align}
+\textit {Find $\tau \in T$ such that:}\\
+(\tau, {\bf a}\cdot \nabla w \nabla\cdot \kappa \nabla w) 
+= & \onehalf ( \kappa,  \nabla w\cdot  \nabla w)
++\onehalf (\tau, ({\bf a}\cdot \nabla w)^2) \qquad \forall w \in W
+\end{align}
+Bla
+\begin{align}
+\shortintertext{Find $\tau \in T$ such that:}
+(\tau, {\bf a}\cdot \nabla w  ( \nabla\cdot \kappa \nabla w -\onehalf  {\bf a}\cdot \nabla w)) 
+= & \onehalf ( \kappa,  \nabla w\cdot  \nabla w)
+\qquad \forall w \in W
+\end{align}
+
+
+\begin{align}
+\shortintertext{Find $\tau \in T$ such that:}
+\tau_C (\hat{N}_C, {\bf a}\cdot \nabla N_A  ( \nabla\cdot \kappa \nabla N_B -\onehalf  {\bf a}\cdot \nabla N_B))  \phi_A \phi_B 
+= & \onehalf ( \kappa,  \nabla N_A\cdot  \nabla N_B) \phi_A \phi_B 
+\qquad \forall \phi_A, \phi_B  \in R
+\end{align}
+
+$\phi_A \phi_B = \phi_B \phi_A $
+
+\begin{align}
+\shortintertext{Find $\tau \in T$ such that:}
+\tau_C (\hat{N}_C, {\bf a}\cdot \nabla N_A  ( \nabla\cdot \kappa \nabla N_B -\onehalf  {\bf a}\cdot \nabla N_B)+{\bf a}\cdot \nabla N_B  ( \nabla\cdot \kappa \nabla N_A -\onehalf  {\bf a}\cdot \nabla N_A))   
+= & ( \kappa,  \nabla N_A\cdot  \nabla N_B) 
+\qquad \forall A  \in [0, n] ,  B \in [0, A]
+\end{align}
+
+
+\begin{align}
+\shortintertext{Find $\tau \in T$ such that:}
+\tau_C (N_C, {\bf a}\cdot \nabla N_A  ( \nabla\cdot \kappa \nabla N_A -\onehalf  {\bf a}\cdot \nabla N_A)+{\bf a}\cdot \nabla N_A  ( \nabla\cdot \kappa \nabla N_A -\onehalf  {\bf a}\cdot \nabla N_A))   
+= & ( \kappa,  \nabla N_A\cdot  \nabla N_A) 
+\qquad \forall A  \in [0, n] 
+\end{align}
+
+Diagonalize
+\begin{align}
+\tau_C 
+= &
+\frac{ ( \kappa,  \nabla N_A\cdot  \nabla N_A) }
+{2(N_A, {\bf a}\cdot \nabla N_A  ( \nabla\cdot \kappa \nabla N_A -\onehalf  {\bf a}\cdot \nabla N_A))   }
+\end{align}
+
+
+
+\begin{align}
+\tau_A \tau_B 
+= &
+\frac{ ( \kappa,  \nabla N_A\cdot  \nabla N_B) }
+{2(N_A N_B, {\bf a}\cdot \nabla N_A  ( \nabla\cdot \kappa \nabla N_B -\onehalf  {\bf a}\cdot \nabla N_B))   }
+\end{align}
+
+\section{Global inverse estimate}
+
+
+\begin{align}
+\| \tau^{1/2}\kappa \Delta \phi \|^2 = \| \kappa \nabla \phi \|^2
+\end{align}
+
+
+
+\begin{align}
+L =  \frac{1}{p}\int  \| \tau\| ^{-p} d\Omega + \sum \mu_i (\| \tau^{1/2}\kappa \Delta \phi_i \|^2 - \| \kappa \nabla \phi_i \|^2)
+\end{align}
+
+$\min L$
+
+\begin{align}
+\delta L =& - \int  \delta \tau  \| \tau\| ^{-p-1} d\Omega + \sum \mu_i \int \delta \tau \kappa^2 \Delta \phi_i ^2  d\Omega \nn\\
+& \sum \delta \mu_i (\| \tau^{1/2} \kappa \Delta \phi_i \|^2 - \| \kappa \nabla \phi_i \|^2)
+\end{align}
+
+
+\begin{align}
+ \| \tau\| ^{-p-1}  =  \sum \mu_i \kappa^2 \Delta \phi_i ^2 
+\end{align}
+
+\begin{align}
+  \tau   =  \left (\sum \mu_i \kappa^2 \Delta \phi_i ^2 \right )^{\frac{1}{-p-1}}
+\end{align}
+
+\begin{align}
+\int  \tau \kappa^2 \Delta \phi_j^2  d\Omega = \| \kappa \nabla \phi_j \|^2 \qquad \forall j
+\end{align}
+
+
+\begin{align}
+  \frac{\partial  \tau}{\partial \mu_i}   =  \frac{  \kappa^2 \Delta \phi_i ^2}{-p-1}  \left (\sum \mu_j \kappa^2 \Delta \phi_j ^2 \right )^{\frac{1}{-p-1} - 1} 
+\end{align}
+
+\begin{align}
+  \frac{\partial  \tau}{\partial \mu_i}   =  \frac{  \kappa^2 \Delta \phi_i ^2}{-p-1} \tau^{2  + p} 
+\end{align}
+
+
+
+\section{Global inverse estimate - alt}
+
+\begin{align}
+\| \tau^{1/2}\kappa \Delta \phi \|^2 = \| \kappa \nabla \phi \|^2
+\end{align}
+
+
+
+\begin{align}
+L =  \frac{1}{p}\int  \| C \|^p  d\Omega + \sum \mu_i (\| C^{-1/2}\kappa \Delta \phi_i \|^2 - \| \kappa \nabla \phi_i \|^2)
+\end{align}
+
+$\min L$
+
+\begin{align}
+\delta L =& - \int  \delta C  \| C\| ^{p-1} d\Omega - \sum \mu_i \int \frac{\delta C}{C^2} \kappa^2 \Delta \phi_i ^2  d\Omega \nn\\
+& \sum \delta \mu_i (\| C^{-1/2} \kappa \Delta \phi_i \|^2 - \| \kappa \nabla \phi_i \|^2)
+\end{align}
+
+\begin{align}
+\| C\| ^{p-1} = \sum \mu_i \frac{1}{C^2} \kappa^2 \Delta \phi_i ^2  
+\end{align}
+
+\begin{align}
+\| C\| ^{p+1} = \sum \mu_i \frac{1}{C^2} \kappa^2 \Delta \phi_i ^2  
+\end{align}
+
+\begin{align}
+ C= \left ( \sum \mu_i  \kappa^2 \Delta \phi_i ^2  \right )^{\frac{1}{p+1}}
+\end{align}
+
+
+\section{Global inverse estimate - alt 2 }
+
+\begin{align}
+\| \tau^{1/2}\kappa \Delta \phi \|^2 = \| \kappa \nabla \phi \|^2
+\end{align}
+
+
+
+\begin{align}
+L =  \int  \ln (C)  d\Omega + \sum \mu_i (\| C^{-1/2}\kappa \Delta \phi_i \|^2 - \| \kappa \nabla \phi_i \|^2)
+\end{align}
+
+$\min L$
+
+\begin{align}
+\delta L =&  \int  \frac{\delta C}{C} d\Omega - \sum \mu_i \int \frac{\delta C}{C^2} \kappa^2 \Delta \phi_i ^2  d\Omega \nn\\
+& \sum \delta \mu_i (\| C^{-1/2} \kappa \Delta \phi_i \|^2 - \| \kappa \nabla \phi_i \|^2)
+\end{align}
+
+\begin{align}
+\frac{1}{C}= \sum \mu_i \frac{1}{C^2} \kappa^2 \Delta \phi_i ^2  
+\end{align}
+
+\begin{align}
+C  = \sum \mu_i \kappa^2 \Delta \phi_i ^2  
+\end{align}
+
+\begin{align}
+\int  \frac{\kappa^2 \Delta \phi_j^2 }{ \sum \mu_i \kappa^2 \Delta \phi_i ^2  }  d\Omega = \| \kappa \nabla \phi_j \|^2 \qquad \forall j
+\end{align}
+
+
+
+\section{Global inverse estimate - alt 3}
+
+\begin{align}
+\| \tau^{1/2}\kappa \Delta \phi \|^2 = \| \kappa \nabla \phi \|^2
+\end{align}
+
+
+
+\begin{align}
+L =  -\int  \ln (\tau)  d\Omega + \sum \mu_i (\| \tau^{1/2}\kappa \Delta \phi_i \|^2 - \| \kappa \nabla \phi_i \|^2)
+\end{align}
+
+$\min L$
+
+\begin{align}
+\delta L =&  - \int  \frac{\delta \tau}{\tau} d\Omega  + \sum \mu_i \int \delta \tau \kappa^2 \Delta \phi_i ^2  d\Omega \nn\\
+& \sum \delta \mu_i (\| \tau^{1/2} \kappa \Delta \phi_i \|^2 - \| \kappa \nabla \phi_i \|^2)
+\end{align}
+
+\begin{align}
+\frac{1}{\tau}= \sum \mu_i  \kappa^2 \Delta \phi_i ^2  
+\end{align}
+
+\begin{align}
+\int  \frac{\kappa^2 \Delta \phi_j^2 }{ \sum \mu_i \kappa^2 \Delta \phi_i ^2  }  d\Omega = \| \kappa \nabla \phi_j \|^2 \qquad \forall j
+\end{align}
+
+
+\begin{table}[htp]
+\caption{default}
+\begin{center}
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+& \multicolumn{4} {c|} {\bfseries Order}\\
+\hline
+& $2$ & $3$ & $4$ & $5$\\
+\hline
+\hline
+$\frac{4}{3}p^4$ & $24.0$     &$108.0$ & $341.3$& $833.3$\\
+\hline
+ Local   & $24.0$     &$113.2$ & $309.6$& $674.5$\\
+ \hline
+$1\times1$   & $24.0$     &$113.2$ & $309.6$& $674.5$\\
+$2\times2$   & $24.0$     &$113.2$ & $309.6$& $674.5$\\
+$4\times4$   & $24.0$     &$113.2$ & $309.6$& $674.5$\\
+$8\times8$  & $24.0$     &$113.2$ & $309.6$& $674.5$\\
+$16\times16$& $24.0$     &$113.2$ & $309.6$& $674.5$\\
+$32\times32$& $24.0$     &$113.2$ & $309.6$& $674.5$\\
+\hline
+ {\bfseries Ratio} & $1.00 $  &$0.95$ &$1.10$ & $1.23$\\
+\hline
+\end{tabular}
+\end{center}
+\label{default}
+\end{table}%
+
+
+\begin{table}[htp]
+\caption{default}
+\begin{center}
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+& \multicolumn{4} {c|} {\bfseries Order}\\
+\hline
+& $2$ & $3$ & $4$ & $5$\\
+\hline
+\hline
+$\frac{4}{3}p^4$ & $24.0$     &$108.0$ & $341.3$& $833.3$\\
+\hline
+ Local   & $24.0$     &$113.2$ & $309.6$& $674.5$\\
+ \hline
+$1\times1$   & $24.0$     &$113.2$ & $309.6$& $674.5$\\
+$2\times2$   & $22.4$  &$60.1$  &$138.1$ &$275.3$\\
+$4\times4$   & $22.1$  &$43.9$  &$93.5$ &$176.1$\\
+$8\times8$   & $22.0$   &$39.7$ &$84.0$ & $155.3$\\
+$16\times16$& $22.0$  &$39.3$ &$83.0$ & $152.9$\\
+$32\times32$& $22.0$  &$39.3$ &$83.0$ & $152.8$\\
+\hline
+ {\bfseries Ratio} & $1.1$  &$2.9$ &$3.7$ & $4.4$\\
+\hline
+\end{tabular}
+\end{center}
+\label{default}
+\end{table}%
+
+
+\begin{table}[htp]
+\caption{default}
+\begin{center}
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+& \multicolumn{4} {c|} {\bfseries Order}\\
+\hline
+& $2$ & $3$ & $4$ & $5$\\
+\hline
+\hline
+$\frac{4}{3}p^4$ & $24.0$     &$108.0$ & $341.3$& $833.3$\\
+\hline
+ Local   & $24.0$     &$113.2$ & $309.6$& $674.5$\\
+ \hline
+$1\times1$   & $24.0$     &$113.2$ & $309.6$& $674.5$\\
+$2\times2$   & $24.0$     &$113.2$ & $309.6$& $674.5$\\
+$4\times4$   & $24.0$     &$113.2$ & $309.6$& $674.5$\\
+$8\times8$  & $24.0$     &$113.2$ & $309.6$& $674.5$\\
+$16\times16$& $24.0$     &$113.2$ & $309.6$& $674.5$\\
+$32\times32$& $24.0$     &$113.2$ & $309.6$& $674.5$\\
+\hline
+ {\bfseries Ratio} & $1.00 $  &$0.95$ &$1.10$ & $1.23$\\
+\hline
+\end{tabular}
+\end{center}
+\label{default}
+\end{table}%
+
+
+\begin{table}[htp]
+\caption{default}
+\begin{center}
+\begin{tabular}{|c|c|c|c|c|c|c|c|c|}
+\hline
+& \multicolumn{8} {c|} {\bfseries Order}\\
+\hline
+& $2$ & $3$ & $4$ & $5$& $6$ & $7$ & $8$ & $9$\\
+\hline
+\hline
+  {\bfseries $\frac{4}{3}p^4$} & $24.0$     &$108.0$ & $341.3$& $833.3$& $1728$ & $3201$ & $5461$ & $8748$\\
+\hline
+  {\bfseries Local} & $24.0$     &$113.2$ & $309.6$& $674.5$ &$1285$ & $2234$ & $3625$ & $5578$\\
+ \hline
+ {\bfseries Ratio} & $1.00 $  &$0.95$ &$1.10$ & $1.23$  &$1.34$ & $1.43$ & $1.51$ & $1.57$\\
+\hline
+$1\times1$   & $24.0$     &$113.2$ & $309.6$& $674.5$ &$1285$ & $2234$ & $3625$ & $5578$\\
+$2\times2$   & $24.0$     &$113.2$ & $309.6$& $674.5$ &$1285$ & $2234$ & $3625$ & $5578$\\
+$4\times4$   & $24.0$     &$113.2$ & $309.6$& $674.5$ &$1285$ & $2234$ & $3625$ & $5578$\\
+$8\times8$    & $24.0$     &$113.2$ & $309.6$& $674.5$ &$1285$ & $2234$ & $3625$ & $5578$\\
+$16\times16$ & $24.0$     &$113.2$ & $309.6$& $674.5$ &$1285$ & $2234$ & $3625$ & $5578$\\
+$32\times32$&  $24.0$     &$113.2$ & $309.6$& $674.5$ &$1285$ & $2234$ & $3625$ & $5578$\\
+\hline
+ {\bfseries Ratio} & $1.1$  &$2.9$ &$3.7$ & $4.4$ &$5.1$ & $5.8$ & $6.5$ & $7.3$\\
+\hline
+\end{tabular}
+\end{center}
+\label{default}
+\end{table}%
+
+
+\begin{table}[htp]
+\caption{default}
+\begin{center}
+\begin{tabular}{|c|c|c|c|c|c|c|c|c|}
+\hline
+& \multicolumn{8} {c|} {\bfseries Order}\\
+\hline
+& $2$ & $3$ & $4$ & $5$& $6$ & $7$ & $8$ & $9$\\
+\hline
+\hline
+  {\bfseries $\frac{4}{3}p^4$} & $24.0$     &$108.0$ & $341.3$& $833.3$& $1728$ & $3201$ & $5461$ & $8748$\\
+\hline
+  {\bfseries Local} & $24.0$     &$113.2$ & $309.6$& $674.5$ &$1285$ & $2234$ & $3625$ & $5578$\\
+ \hline
+ {\bfseries Ratio} & $1.00 $  &$0.95$ &$1.10$ & $1.23$  &$1.34$ & $1.43$ & $1.51$ & $1.57$\\
+\hline
+$1\times1$   & $24.0$     &$113.2$ & $309.6$& $674.5$ &$1285$ & $2234$ & $3625$ & $5578$\\
+$2\times2$   & $22.4$  &$60.1$  &$138.1$ &$275.3$     &$494.7$ & $822.5$ & $1288$ & $1926$\\
+$4\times4$   & $22.1$  &$43.9$  &$93.5$ &$176.1$      &$300.0$ & $474.4$ & $709.6$ & $1017$\\
+$8\times8$   & $22.0$   &$39.7$ &$84.0$ & $155.3$      &$258.3$ & $397.5$ & $577.6$ & $803.4$\\
+$16\times16$& $22.0$  &$39.3$ &$83.0$ & $152.9$      &$252.7$ & $386.4$ & $557.3$ & $768.8$\\
+$32\times32$& $22.0$  &$39.3$ &$83.0$ & $152.8$      &$252.5$ & $385.7$ & $555.9$ & $765.9$\\
+\hline
+ {\bfseries Ratio} & $1.1$  &$2.9$ &$3.7$ & $4.4$ &$5.1$ & $5.8$ & $6.5$ & $7.3$\\
+\hline
+ {\bfseries Ratio} & $1.1$  &$2.7$ &$4.1$ & $5.5$ &$6.8$ & $8.3$ & $9.8$ & $11.4$\\
+\hline
+\end{tabular}
+\end{center}
+\label{default}
+\end{table}%
+
+
+\begin{table}[htp]
+\caption{default}
+\begin{center}
+\begin{tabular}{|c|c|c|c|c|c|c|c|c|}
+\hline
+& \multicolumn{8} {c|} {\bfseries Order}\\
+\hline
+& $2$ & $3$ & $4$ & $5$& $6$ & $7$ & $8$ & $9$\\
+\hline
+$32\times32$& $22.0$  &$39.3$ &$83.0$ & $152.8$      &$252.5$ & $385.7$ & $555.9$ & $765.9$\\
+\hline
+$\frac{4p^4}{3k}$ \vspace{1mm} & $1.1$  &$2.9$ &$3.7$ & $4.4$ &$5.1$ & $5.8$ & $6.5$ & $7.3$\\
+\hline
+ {\bfseries Ratio} & $1.1$  &$2.7$ &$4.1$ & $5.5$ &$6.8$ & $8.3$ & $9.8$ & $11.4$\\
+\hline
+\end{tabular}
+\end{center}
+\label{default}
+\end{table}%
+
+
+\begin{table}[htp]
+\caption{default}
+\begin{center}
+\begin{tabular}{|c|c|}
+\hline
+$1\times1$   & $ 0.0111245 \leq  ch^2  \leq  0.0331227$ \\
+$2\times2$   & $0.0116699 \leq  ch^2  \leq 0.035891$ \\
+$4\times4$   & $0.0072401 \leq  ch^2  \leq  0.0235674$ \\
+$8\times8$   & $0.00719655 \leq  ch^2  \leq  0.0245013$ \\
+\hline
+\end{tabular}
+\end{center}
+\label{default}
+\end{table}%
+
+
+\begin{table}[htp]
+\caption{default}
+\begin{center}
+\begin{tabular}{|c|ccccc|}
+\hline
+Option 1  & $ 0.0111245$&$ \leq $&$  ch^2 $&$  \leq $&$  0.033123$ \\
+Option 2    & $0.0116699$&$ \leq $&$  ch^2 $&$  \leq $& $  0.035891$ \\
+Option 3   & $0.0072401$&$ \leq $&$  ch^2 $&$  \leq $&$   0.023567$ \\
+Option 4   & $0.0071966$&$ \leq $&$  ch^2 $&$  \leq $&$   0.024501$ \\
+\hline
+\end{tabular}
+\end{center}
+\label{default}
+\end{table}%
+
+\section{Optimization}
+
+\begin{align}
+L =  -\int  \ln (\tau)  d\Omega + \sum \mu_i (\| \tau^{1/2}\kappa \Delta \phi_i \|^2 - \| \kappa \nabla \phi_i \|^2)
+\end{align}
+
+%=============================================
+\section*{Acknowledgements}
+
+The author gratefully acknowledges  support from Delft University of Technology.
+
+%=============================================
+\section*{References}
+\bibliographystyle{unsrt}
+\bibliography{references}
+
+%=============================================
+
+\end{document} 
+
+
+
