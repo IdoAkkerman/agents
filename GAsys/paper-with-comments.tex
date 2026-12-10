@@ -1,0 +1,2579 @@
+%\documentclass[twocolumn,10pt]{article}
+%1\documentclass[11pt]{article}
+\documentclass[3p]{elsarticle}
+
+%\usepackage[bottom]{footmisc}
+\usepackage{pdflscape}
+
+\usepackage{setspace}
+%\doublespacing
+
+%\usepackage{lineno}
+%\linenumbers
+
+\usepackage{amsmath,amsfonts,amssymb,amsbsy,amscd}
+\usepackage{graphicx}
+\usepackage{mathrsfs,array}
+\usepackage{verbatim} 
+\usepackage[position=top]{subfig}
+
+%\usepackage{subcaption}
+
+%\newcolumntype{L}[1]{>{\raggedright\let\newline\\\arraybackslash\hspace{0pt}}m{#1}}
+%\newcolumntype{C}[1]{>{\centering\let\newline\\\arraybackslash\hspace{0pt}}m{#1}}
+%\newcolumntype{R}[1]{>{\raggedleft\let\newline\\\arraybackslash\hspace{0pt}}m{#1}}
+
+\newcolumntype{L}[1]{>{\raggedright \arraybackslash\hspace{0pt}}m{#1}}
+\newcolumntype{C}[1]{>{\centering \arraybackslash\hspace{0pt}}m{#1}}
+\newcolumntype{R}[1]{>{\raggedleft \arraybackslash\hspace{0pt}}m{#1}}
+\renewcommand{\arraystretch}{1.5}
+
+\usepackage[section,subsection,subsubsection]{extraplaceins}
+%%\usepackage[section,subsection,subsubsection]{placeins}
+
+%\usepackage[sort&compress,numbers,square]{natbib}
+
+%\usepackage{amsthm}
+%\newtheorem{theorem}{Theorem}
+%\newtheorem{definition}{Definition}
+
+%\usepackage[]{algorithm2e}
+
+%\newtheorem{thm}{Theorem}
+%\newtheorem{lem}[thm]{Lemma}
+%\newdefinition{rmk}{Remark}
+%\newproof{pf}{Proof}
+%\newproof{pot}{Proof of Theorem \ref{thm2}}
+
+%\widowpenalty=10000
+%\clubpenalty=10000
+
+% Our own definitions
+\input{declarations}
+
+%\usepackage[english]{babel}
+\usepackage{amsthm}
+%\newtheorem*{remark}{Remark}
+\newtheorem{remark}{Remark}
+
+\DeclareMathOperator{\trace}{trace}
+%\DeclareMathOperator{\det}{det}
+
+\newcommand{\bigO}{\mathcal{O}}
+
+%\usepackage{tikz}
+%\usepackage{tikz-cd}
+\usepackage{pgfplots}
+%\pgfplotsset{compat=1.14}
+\usepackage{layouts}
+
+
+
+%=============================================
+\begin{document}
+
+\begin{frontmatter}
+
+\title{Generalized-$\alpha$ time integration for first- and second-order problems:
+Revisited and extended.}
+
+\author{Ido Akkerman}
+%\\  \it\small  Assistant Professor}
+\address{ Mechanical, Maritime and Materials Engineering Department  \\ 
+ Delft University of Technology}
+\date{\today}
+
+\begin{abstract}
+In this paper we present generalized-$\alpha$ time-integrators for first-order and second-order  problems \cite{JanWhi99,Hul93} in a
+uniform way. Furthermore, we present a second-order generalized-$\alpha$ time-integrator derived by converting the problem to a first-order system
+and applying the appropriate generalized-$\alpha$ time-integrator. 
+This new generalized-$\alpha$ time-integrator is particularly suited for for instance Fluid-structure interaction, where a first order fluid needs to be coupled with a second order structure.
+By  adopting the generalized-$\alpha$ time-integrator derived from the first-order system we have identical parameters in both integrators.
+
+
+
+
+\end{abstract}
+
+\begin{keyword}
+time-integration \sep $1^{st}$ order problems \sep $2^{nd}$ order problems\sep fluid-structure interaction 
+\end{keyword}
+
+\end{frontmatter}
+
+%=============================================
+\section{Introduction}
+\label{sec:intro}
+%=============================================
+\printinunitsof{in}\prntlen{\textwidth}
+
+
+Newmark scheme
+
+Precice
+MFEM
+
+Three contributions.
+We introduce 
+Secondly we present all three methods in a uniform manner, both a implementation friendly representation of the algorithm and a systems format for analysis.
+Lastly we perform a structured analyses looking at stability, 2nd order accuracy and dsamping  of infinite timestep size.
+
+%=============================================
+\section{Review of Generalized-$\alpha$ integration method for first order problems}
+\label{sec:review}
+%=============================================
+In this section we will present the generalized-$\alpha$ integration method for first-order problems, that is
+\begin{align}
+\dot{d} = \lambda d 
+\end{align}
+or more its more generic form
+\begin{align}
+f \left (\dot{d} ,d \right ) =0 .
+\end{align}
+
+We will present the method in a uniform manner and provide the them in different forms. We will provide the governing kinetic and interpolation equation,
+we will translate this in an  algorithmic form amenable for implementation and a systems  form amenable for analysis.
+
+\subsection{Generalized-$\alpha$  time integrator}% for first-order problems}
+The equations for the generalized-$\alpha$  time integrator, as stated in Jansen {\it et al} \cite{JanWhi99}, read,
+\begin{subequations}
+\begin{align}
+%\dot{v}_{n+\alpha_m} =& \lambda d_{n+\alpha_f}  \\
+0=&f(v_{n+\alpha_m} ,d_{n+\alpha_f}) \label{eq:1st-dyn} \\
+d_{n+1}   =& d_n + \Delta t   v_{n} + \Delta t  \gamma (v_{n+1}-v_{n})\label{eq:1st-kin} \\
+v_{n+\alpha_m}   =& v_n +\alpha_m (v_{n+1}-v_{n}) \label{eq:1st-int1}\\
+d_{n+\alpha_f}   =& d_n +\alpha_f (d_{n+1}-d_{n}) \label{eq:1st-int0}
+\end{align}
+\end{subequations}
+where $\alpha_m$, $\alpha_f$ and $\gamma$ are real numerical parameters of $O(1)$ that need to be determined.
+
+
+\subsection{Algorithmic presentation}\label{sec:ga1-algo}% of generalized-$\alpha$  time integrator for first-order problems}
+
+The following \ref{alg1:steps}-step algorithm gives the steps to go from a know solution, $d_n$ and $v_n$,  to the unknown solution on the next time step,
+$d_{n+1}$ and $v_{n+1}$. 
+\begin{enumerate}
+%\item Given are $d_n$ and $v_n$
+\item Guess $v_{n+1}$, perhaps $v_{n+1} =0$ or  $v_{n+1} =v_{n}$
+\item Compute the associated solution,
+\begin{align}
+d_{n+1}   =& d_n + \Delta t   v_{n} + \Delta t  \gamma (v_{n+1}-v_{n})
+\end{align}
+\item Compute the initial intermediate values,
+\begin{subequations}
+\begin{align}
+%v_{n+1}   =& v_n + \Delta t   \dot{v}_{n} + \Delta t  \gamma (\dot{v}_{n+1}-\dot{v}_{n}) \\
+\hat{v}_{n+\alpha_m}   =& v_n +\alpha_m (v_{n+1}-v_{n}) \\
+\hat{d}_{n+\alpha_f}   =& v_n +\alpha_f (d_{n+1}-d_{n}) 
+\end{align}
+\end{subequations}
+\item\label{alg1:solve} Solve for  the update $\Delta v_{n+\alpha_m}$, such that,
+\begin{align}
+%\dot{v}_{n+\alpha_m} + \Delta \dot{v}_{n+\alpha_m}
+%=& \lambda \left ( v_{n+\alpha_f} + \frac{\partial v_{n+\alpha_f}}{\partial  \dot{v}_{n+\alpha_m}}\Delta \dot{v}_{n+\alpha_m}\right ) \\
+f \left(
+\hat{v}_{n+\alpha_m} + \Delta v_{n+\alpha_m}, 
+\hat{d}_{n+\alpha_f} + \frac{\partial d_{n+\alpha_f}}{\partial  v_{n+\alpha_m}}\Delta v_{n+\alpha_m} 
+\right) = 0
+\end{align}
+where
+%\begin{subequations}
+\begin{align}
+\frac{\partial d_{n+\alpha_f}}{\partial  v_{n+\alpha_m}} =&
+\frac{\partial d_{n+\alpha_f}}{\partial  d_{n+1}} 
+\frac{\partial d_{n+1}}{\partial  v_{n+1}}
+\frac{\partial v_{n+1}}{\partial  v_{n+\alpha_m}}
+= \alpha_f   \gamma  \Delta t \alpha_m^{-1}
+=\frac{ \alpha_f   \gamma  \Delta t }{\alpha_m}
+\end{align}
+\item Update the new solution as follows,
+\begin{subequations}
+\begin{align}
+v_{n+1} =&
+\frac{1}{ \alpha_m} (\hat{v}_{n+\alpha_m}+\Delta v_{n+\alpha_m})   + \frac{\alpha_m -1}{\alpha_m} v_n \\
+d_{n+1}   =& d_n + \Delta t   v_{n} + \Delta t  \gamma (v_{n+1}-v_{n}) 
+\end{align}
+\end{subequations}
+\label{alg1:steps}
+\end{enumerate}
+\begin{remark}
+ The bulk of the time will be spend in step \ref{alg1:solve} , which in general constitutes solving a nonlinear system of equations.
+\end{remark}
+\begin{remark}
+In step \ref{alg1:solve} one could also have chosen to solve for an other unknown, for example $\Delta d_{n+\alpha_f}$.
+One of the advantages of solving for the rate is that it allows for more uniform approach compared with explicit time integration methods.
+\end{remark}
+
+
+\begin{comment}
+\subsection{Algorithmic presentation}% of generalized-$\alpha$  time integrator for first-order problems}
+
+The following \ref{alg1:steps}-step algorithm gives the steps to go from a know solution, $d_n$ and $v_n$,  to the unknown solution on the next time step,
+$d_{n+1}$ and $v_{n+1}$. 
+\begin{enumerate}
+%\item Given are $d_n$ and $v_n$
+\item Guess $v_{n+1}$, perhaps $v_{n+1} =0$ or  $v_{n+1} =v_{n}$
+\item Compute the initial intermediate values,
+\begin{subequations}
+\begin{align}
+%v_{n+1}   =& v_n + \Delta t   \dot{v}_{n} + \Delta t  \gamma (\dot{v}_{n+1}-\dot{v}_{n}) \\
+\hat{v}_{n+\alpha_m}   =& v_n +\alpha_m (v_{n+1}-v_{n}) \\
+\hat{d}_{n+\alpha_f}   
+%=& v_n +\alpha_f (v_n + \Delta t   \dot{v}_{n} + \Delta t  \gamma (\dot{v}_{n+1}-\dot{v}_{n}) -v_{n}) \\
+=& d_n +\alpha_f \Delta t (    v_{n} +  \gamma (v_{n+1}-v_{n})) 
+\end{align}
+\end{subequations}
+\item\label{alg1:solve} Solve for  the update $\Delta v_{n+\alpha_m}$, such that,
+\begin{align}
+%\dot{v}_{n+\alpha_m} + \Delta \dot{v}_{n+\alpha_m}
+%=& \lambda \left ( v_{n+\alpha_f} + \frac{\partial v_{n+\alpha_f}}{\partial  \dot{v}_{n+\alpha_m}}\Delta \dot{v}_{n+\alpha_m}\right ) \\
+f \left(
+\hat{v}_{n+\alpha_m} + \Delta v_{n+\alpha_m}, 
+\hat{d}_{n+\alpha_f} + \frac{\partial d_{n+\alpha_f}}{\partial  v_{n+\alpha_m}}\Delta v_{n+\alpha_m} 
+\right) = 0
+\end{align}
+where
+%\begin{subequations}
+\begin{align}
+\frac{\partial d_{n+\alpha_f}}{\partial  v_{n+\alpha_m}} =&
+\frac{\partial d_{n+\alpha_f}}{\partial  d_{n+1}} 
+\frac{\partial d_{n+1}}{\partial  v_{n+1}}
+\frac{\partial v_{n+1}}{\partial  v_{n+\alpha_m}}
+= \alpha_f   \gamma  \Delta t \alpha_m^{-1}
+=\frac{ \alpha_f   \gamma  \Delta t }{\alpha_m}
+\end{align}
+\item Update the new solution as follows,
+\begin{subequations}
+\begin{align}
+v_{n+1} =&
+\frac{1}{ \alpha_m} (\hat{v}_{n+\alpha_m}+\Delta v_{n+\alpha_m})   + \frac{\alpha_m -1}{\alpha_m} v_n \\
+d_{n+1}   =& d_n + \Delta t   v_{n} + \Delta t  \gamma (v_{n+1}-v_{n}) 
+\end{align}
+\end{subequations}
+\label{alg1:steps}
+\end{enumerate}
+\begin{remark}
+ The bulk of the time will be spend in step \ref{alg1:solve} , which in general constitutes solving a nonlinear system of equations.
+\end{remark}
+\begin{remark}
+In step \ref{alg1:solve} one could also have chosen to solve for an other unknown, for example $\Delta d_{n+\alpha_f}$.
+One of the advantages of solving for the rate is that it allows for more uniform approach compared with explicit time integration methods.
+\end{remark}
+\end{comment}
+
+\subsection{System of equations presentation}% of generalized-$\alpha$  time integrator for first-order problems}
+
+For the stability analysis we will look at a simple linear model equation,
+\begin{align}
+f(v,d ) = v  -  \lambda d
+\end{align}
+
+Substituting \eqref{eq:1st-int1} and \eqref{eq:1st-int0} into
+\eqref{eq:1st-dyn} together with \eqref{eq:1st-kin} gives,
+\begin{subequations}
+\begin{align}
+\dot{y}_n +\alpha_m (\dot{y}_{n+1}-\dot{y}_{n}) =& \lambda ( y_n +\alpha_f (y_{n+1}-y_{n}) ) \\
+y_{n+1}   =& y_n + \Delta t   \dot{y}_{n} + \Delta t  \gamma (\dot{y}_{n+1}-\dot{y}_{n}) 
+\end{align}
+\end{subequations}
+%\begin{align}
+%\alpha_m \dot{y}_{n+1}- \lambda \alpha_f y_{n+1}
+%=&(\alpha_m-1) \dot{y}_{n} +\lambda ( 1 - \alpha_f )y_{n}  \\
+%y_{n+1}  - \Delta t  \gamma \dot{y}_{n+1} =& y_n + \Delta t  (1- \gamma) \dot{y}_{n}
+%\end{align}
+Which can be translated in the following system of equations,
+\begin{align}\label{eq:ga1-sys}
+\left ( \begin{array}{cc}
+ -\lambda \Delta t\alpha_f & \alpha_m \\
+1 & -  \gamma \\
+\end{array} \right )
+\left ( \begin{array}{c}
+y_{n+1} \\
+\Delta t \dot{y}_{n+1}
+\end{array} \right )
+=
+\left ( \begin{array}{cc}
+ \lambda \Delta t( 1 - \alpha_f )&   \alpha_m-1  \\
+1 &   1- \gamma  \\
+\end{array} \right )
+\left ( \begin{array}{c}
+y_{n} \\
+\Delta t \dot{y}_{n}
+\end{array} \right )
+\end{align}
+or alternatively
+\begin{align}\label{eq:ga1-trans}
+\left ( \begin{array}{c}
+y_{n+1} \\
+\Delta t\dot{y}_{n+1}
+\end{array} \right )
+=
+\frac{1}{\alpha_f \gamma \Delta t  \lambda  - \alpha_m}
+\left ( \begin{array}{cc}
+\gamma \Delta t \lambda (  \alpha_f -1)  - \alpha_m &  \gamma -\alpha_m  \\
+-\lambda \Delta t &  \alpha_f \Delta t  \lambda ( \gamma -1) -\alpha_m +1 \\
+\end{array} \right )
+\left ( \begin{array}{c}
+y_{n} \\
+\Delta t\dot{y}_{n}
+\end{array} \right )
+\end{align}
+In the limit  $ \lim \lambda \Delta \rightarrow 0$ the eigenvalues become
+\begin{align}
+\lambda^0_1 = & 1 &
+\lambda^0_2 = &\frac{\alpha_m-1}{\alpha_m}
+\end{align}
+while for $ \lim \lambda \Delta \rightarrow \infty$ they become
+
+\begin{align}
+\lambda^\infty_1 = & \frac{\alpha_f-1}{\alpha_f} &
+\lambda^\infty_2 = &\frac{\gamma-1}{\gamma}
+\end{align}
+
+\subsection{Stability requirements}% of generalized-$\alpha$  time integrator for first-order problems}
+
+The stability requirement
+\begin{align}
+-1 \leq \lambda \leq 1
+\end{align}
+
+For stability unconditional on  any value $\lambda \Delta$
+a necessary requirement is that in stability requirement is satisfied in both limits $ \lim \lambda \Delta \rightarrow 0$  and $ \lim \lambda \Delta \rightarrow \infty$
+
+\begin{subequations}
+\begin{align}
+-1 \leq & \frac{\alpha_m-1}{\alpha_m} \leq 1 \\
+-1 \leq & \frac{\alpha_f-1}{\alpha_f} \leq 1 \\
+-1 \leq & \frac{\gamma-1}{\gamma} \leq 1 
+\end{align}
+\end{subequations}
+
+For negative values of $\alpha_m$, $\alpha_f$ and  $\gamma$ the $\leq 1$ requirement can never be meet,
+while for positive values this requirement is always meet. The remaining requirement  results in,
+
+\begin{subequations}
+\begin{align}
+\onehalf \leq & \alpha_m \\% \leq \infty \\
+\onehalf \leq &\alpha_f \\% \\leq \infty \\
+\onehalf \leq & \gamma % \\leq \infty
+\end{align}
+\end{subequations}
+
+\begin{remark}
+This requirement is slightly less restrictive then the stability requirement reported in \cite{JanWhi99}.
+This is because here second-order accuracy has not been enforced yet, while in the original paper it has been enforced.
+\end{remark}
+
+
+\subsection{Second-order accuracy}% of generalized-$\alpha$  time integrator for first-order problems}
+\label{sec:ga1-2ndorder}
+
+The  generalized-$\alpha$  time integrator can be second-order accurate if the correct relation is satisfied.
+To derive this relation we will use  the Cayley-Hamilton relation
+\begin{align} \label{eq:CH}
+p_C( C) =0
+\end{align}
+where $p_C$ is the characteristic polynomial, defined as $p_C( \lambda) = \det (\lambda I -C) $, and
+$C$  is  the transformation matrix. The transformation matrix
+ which is given in \eqref{eq:ga1-trans} when written the following form,
+\begin{align}
+\B{y}^{n+1} = C \B{y}^{n}.
+\end{align}
+where $\B{y}^{n} = (y^n, \Delta t \dot{y}^n)^T$.
+
+For a  2x2-matrix the characteristic polynomial is,
+\begin{align}\label{eq:poly2}
+%p_C( C) = C^2 - \trace(C) C + \det(C)
+p_C( \lambda) =  \lambda^2 - \trace(C)  \lambda + \det(C)
+\end{align}
+where in this case
+\begin{subequations}
+\begin{align}
+\trace(C) =& \frac{\alpha_{f} \Delta t  \lambda  \left(\gamma - 1\right) - 2 \alpha_{m} + \gamma \Delta t  \lambda  \left(\alpha_{f} - 1\right) + 1}
+{\alpha_{f} \gamma \Delta t  \lambda  - \alpha_{m}}
+\\
+\det(C) =& \frac{\alpha_{f} \gamma\Delta t  \lambda  - \alpha_{f} \Delta t  \lambda  - \alpha_{m} - \gamma\Delta t  \lambda + \Delta t  \lambda + 1}
+{\alpha_{f} \gamma \Delta t  \lambda - \alpha_{m}}
+\end{align}
+\end{subequations}
+
+Using the Cayley-Hamilton relation \eqref{eq:CH} and characteristic polynomial \eqref{eq:poly2} we can derive,
+\begin{align}
+0=& (C^2  - \trace(C) C + \det(C)) \B{y}^{n-1} \nn\\
+=& C^2\B{y}^{n-1}    - \trace(C) C\B{y}^{n-1}   + \det(C)\B{y}^{n-1}   \nn\\
+=& \B{y}^{n+1}    - \trace(C) \B{y}^{n}   +  \det(C)\B{y}^{n-1}   
+\end{align}
+Restricting this relation to the first row of the vector relation we obtain,
+\begin{align}
+0=& y^{n+1}    - \trace(C) y^{n}   + \det(C)y^{n-1}   
+\end{align}
+Taylor series
+\begin{subequations}
+\begin{align}
+y^{n+1}  =& y_0 e^{\lambda t^{n+1}} = y^{n} e^{\lambda \Delta t } = y^{n} (1 + \lambda \Delta t  + \onehalf \lambda^2 \Delta t^2  + \bigO(\Delta t^3))\\
+y^{n}   =& y_0 e^{\lambda t^n}\\
+y^{n-1}   =& y_0 e^{\lambda t^{n-1}}= y^{n} e^{-\lambda \Delta t }  =y^{n} (1 - \lambda \Delta t  + \onehalf \lambda^2 \Delta t^2 + \bigO(\Delta t^3))
+\end{align}
+\end{subequations}
+For second order we need 
+\begin{align}
+\tau=& (1 + \lambda \Delta t  + \onehalf \lambda^2 \Delta t^2 + \bigO(\Delta t^3))   - \trace(C)    + \det(C)(1 - \lambda \Delta t  + \onehalf \lambda^2 \Delta t^2+\bigO(\Delta t^3))   
+\end{align}
+Rewriting yields
+\begin{align}
+\tau=
+\lambda^2\Delta t^2 (\alpha_{f}  - \alpha_{m}  + \gamma-\onehalf)
++\bigO(\Delta t^3)
+%+\lambda^3\Delta t^3 (\alpha_{f} \gamma  - \onehalf \alpha_{f}  -\onehalf \gamma+\onehalf)
+\end{align}
+The second-order term disappears if
+\begin{align}
+\alpha_{f}  - \alpha_{m}  + \gamma - \onehalf = 0
+\end{align}
+
+
+\begin{align}
+\alpha_{m} = \alpha_{f}   + \gamma - \onehalf
+\end{align}
+Stability requirement for $\alpha_{m}$ is automaticaly satisfied as long as stability requirements for 
+$ \alpha_{f}$ and $\gamma$ are satisfied.
+
+
+
+\subsection{Reparametrization}% of generalized-$\alpha$  time integrator for first-order problems}
+
+Instead of selecting $\alpha_{m}$, $\alpha_{f} $ and $\gamma$
+individually it is common for the generalized-$\alpha$ time integrators to instead 
+only specify a spectral radius for the limit  $\lim \lambda \Delta \rightarrow \infty$ and require $2^nd$ order convergence.
+In this case that means
+\begin{align}
+\alpha_{m} = \alpha_{f}   + \gamma - \onehalf
+\end{align}
+and
+\begin{align}\label{eq:ga1-sr}
+\rho_{\infty} = 
+|\lambda_1| = 
+|\lambda_2|  
+\end{align}
+Recall that the two distinct eigenvalues in limit  $\lim \lambda \Delta \rightarrow \infty$  are
+\begin{align}
+\lambda_1 = & \frac{\alpha_f-1}{\alpha_f} &
+\lambda_2 = &\frac{\gamma-1}{\gamma}
+\end{align}
+Due to the absolute value in the definition of the spectral radius, see \eqref{eq:ga1-sr}, this gives two options  for each of the eigenvalues.
+This results in four  options in total.
+
+\begin{table}[htp]
+\caption{default}
+\begin{center}
+\begin{tabular}{|c|R{1cm}|R{1cm}||R{1cm}|R{1cm}|R{1.5cm}||R{1cm}|}%{|c||c{}|c||c|c|c||c|}
+\hline
+ & $\lambda_1$  & $\lambda_2$ & $\alpha_f$ & $\gamma$ & $\alpha_m$ & $\frac{\alpha_f \gamma}{\alpha_m}$\\
+ \hline\hline
+Option 1& $ \rho_{\infty}$ & $ \rho_{\infty}$  & $\frac{1}{1 - \rho_{\infty}}$ & $\frac{1}{1 - \rho_{\infty}}$ & $\onehalf \left ( \frac{3 +  \rho}{1 - \rho} \right )$ & \\
+Option 2& $ -\rho_{\infty}$ & $ \rho_{\infty}$  & $\frac{1}{1 + \rho_{\infty}}$ & $\frac{1}{1 - \rho_{\infty}}$ & $ \onehalf \left ( \frac{3  + \rho^2}{1 - \rho^2} \right )$ & \\
+\hline
+Option 3& $ \rho_{\infty}$ & $-\rho_{\infty}$ & $\frac{1}{1 - \rho_{\infty}}$ &$\frac{1}{1 + \rho_{\infty}}$& $\onehalf \left ( \frac{3  + \rho^2}{1 - \rho^2} \right )$ & \\
+Option 4& $ -\rho_{\infty}$ & $-\rho_{\infty}$ & $\frac{1}{1 + \rho_{\infty}}$ &$\frac{1}{1 + \rho_{\infty}}$ & $\onehalf \left ( \frac{3 -  \rho}{1 + \rho} \right )$ &  \\
+\hline
+\end{tabular}
+\end{center}
+\label{default}
+\end{table}%
+
+The algorithmic parameters as function of $\rho_{\infty}$ for these eigenvalues are given in figure     \ref{fig:ga1-op1}.
+
+
+
+
+
+\begin{figure*}[t!]
+\subfloat[$\lambda_1 = \lambda_2 = \rho_{\infty}$.  \label{fig:ga1-op1}]
+{\input{python/ga1-op1-small.pgf}}
+\subfloat[ $ \lambda_1 = -\rho_{\infty} $ and $\lambda_2= \rho_{\infty} $. \label{fig:ga1-op2}]
+{\input{python/ga1-op2-small.pgf}}
+
+\subfloat[$ \lambda_1 = \rho_{\infty} $ and $\lambda_2= -\rho_{\infty} $ . \label{fig:ga1-op3}]
+{\input{python/ga1-op3-small.pgf}}
+\subfloat[$\lambda_1 = \lambda_2=-\rho_{\infty} $.  \label{fig:ga1-op4}]
+{\input{python/ga1-op4-small.pgf}}
+\caption{The algorithmic parameters for generalized-$\alpha$ for first order problems.}
+\end{figure*}
+
+
+\begin{remark}
+For option 1 the parameters  are always larger than unity, while for options 2 and 3 two of the three parameters are always larger than unity. 
+This is not desirable in the case of nonlinear problems.
+\end{remark}
+
+\begin{remark}
+For option 4, two of the three values are always smaller than unity, while for $\rho_{\infty} \leq \onethird$
+all three values are smaller than unity. This is desirable in the case of nonlinear problems.
+These are the values for the algorithmic parameters that coincide with the values reported in \cite{JanWhi99}.
+\end{remark}
+
+\begin{comment}
+\begin{figure}[!htb]
+    \begin{center}
+        \input{python/ga1-alt-pp.pgf}\\
+    \end{center}
+    \caption{ga1-alt-pp.pgf}
+    \label{fig:ga1-alt-pp}
+\end{figure}
+
+
+\begin{figure}[!htb]
+    \begin{center}
+        \input{python/ga1-alt-pm.pgf}\\
+    \end{center}
+    \caption{ga1-alt-pm.pgf}
+    \label{fig:ga1-alt-pm}
+\end{figure}
+
+\begin{figure}[!htb]
+    \begin{center}
+        \input{python/ga1-alt-comp-pppm.pgf}\\
+    \end{center}
+    \caption{ga1-alt-comp-pppm.pgf}
+    \label{fig:ga1-comp-pppm-pp}
+\end{figure}
+
+\end{comment}
+
+
+
+
+\begin{comment}
+\paragraph{Option 1: $\lambda_1 = \lambda_2 = \rho_{\infty}$ }
+
+These eigenvalues are obtained if,
+\begin{subequations}
+\begin{align}
+\alpha_f=&\gamma=\frac{1}{1 - \rho} \\
+\alpha_{m} 
+ =& \onehalf \left ( \frac{3 +  \rho}{1 - \rho} \right )
+\end{align}
+\end{subequations}
+The algorithmic parameters as function of $\rho_{\infty}$ for these eigenvalues are given in figure     \ref{fig:ga1-op1}.
+%\begin{figure}[!htb]
+%    \begin{center}
+%        \input{python/ga1-op1.pgf}\\
+%    \end{center}
+%    \caption{The algorithmic parameters for generalized-$\alpha$ for first order %problems, when $\lambda_1 = \lambda_2 = \rho_{\infty}$. }
+%    \label{fig:ga1-op1}
+%\end{figure}
+\begin{remark}
+These values are always larger than unity. This is not desirable in the case of nonlinear problems.
+\end{remark}
+
+\paragraph{Option 2: $ \lambda_1 = -\rho_{\infty} $ and $\lambda_2= \rho_{\infty} $ }
+These eigenvalues are obtained if,
+\begin{subequations}
+\begin{align}
+\alpha_f=&\frac{1}{1 + \rho} \\
+\gamma=&\frac{1}{1 - \rho} \\
+\alpha_{m} =& \onehalf \left ( \frac{3  + \rho^2}{1 - \rho^2} \right )
+\end{align}
+\end{subequations}
+The algorithmic parameters as function of $\rho_{\infty}$ for these eigenvalues are given in figure     \ref{fig:ga1-op2}.
+%\begin{figure}[!htb]
+%    \begin{center}
+%        \input{python/ga1-op2.pgf}\\
+%    \end{center}
+%    \caption{The algorithmic parameters for generalized-$\alpha$ for first order %problems, when  $ \lambda_1 = -\rho_{\infty} $ and $\lambda_2= \rho_{\infty} $. %}
+%    \label{fig:ga1-op2}
+%\end{figure}
+\begin{remark}
+Two of the three values are always larger than unity. This is not desirable in the case of nonlinear problems.
+\end{remark}
+
+\paragraph{Option 3: $ \lambda_1 = \rho_{\infty} $ and $\lambda_2= -\rho_{\infty} $ }
+These eigenvalues are obtained if,
+\begin{subequations}
+\begin{align}
+\alpha_f=&\frac{1}{1 - \rho} \\
+\gamma=&\frac{1}{1 + \rho}\\
+\alpha_{m}  =& \onehalf \left ( \frac{3  + \rho^2}{1 - \rho^2} \right )
+\end{align}
+\end{subequations}
+The algorithmic parameters as function of $\rho_{\infty}$ for these eigenvalues are given in figure     \ref{fig:ga1-op3}.
+\begin{align}
+\frac{1}{\Delta t}\frac{\partial d_{n+\alpha_f}}{\partial  v_{n+\alpha_m}} =
+\frac{\alpha_f\gamma}{\alpha_{m} }
+=\frac{2}{3 +  \rho^2}
+\end{align}
+
+%\begin{figure}[!htb]
+%    \begin{center}
+%        \input{python/ga1-op3.pgf}\\
+%    \end{center}
+%    \caption{The algorithmic parameters for generalized-$\alpha$ for first order problems, when $ \lambda_1 = \rho_{\infty} $ and $\lambda_2= -\rho_{\infty} $ . }
+%    \label{fig:ga1-op3}
+%\end{figure}
+\begin{remark}
+Two of the three values are always larger than unity. This is not desirable in the case of nonlinear problems.
+\end{remark}
+
+
+\paragraph{Option 4: $\lambda_1 = \lambda_2=-\rho_{\infty} $ }
+These eigenvalues are obtained if,
+\begin{subequations}
+\begin{align}
+\alpha_f=&\gamma=\frac{1}{1 + \rho} \\
+\alpha_{m} 
+%=& \alpha_{f} + \gamma - \onehalf \\
+%=& \frac{2}{1 + \rho} - \frac{\onehalf + \onehalf\rho}{1 + \rho}  \\
+ =& \onehalf \left ( \frac{3 -  \rho}{1 + \rho} \right )
+\end{align}
+\end{subequations}
+The algorithmic parameters as function of $\rho_{\infty}$ for these eigenvalues are given in figure     \ref{fig:ga1-op4}.
+%\begin{figure}[!htb]
+%    \begin{center}
+%        \input{python/ga1-op4.pgf}\\
+%    \end{center}
+%    \caption{The algorithmic parameters for generalized-$\alpha$ for first %order problems, when $\lambda_1 = \lambda_2=-\rho_{\infty} $ }
+%    \label{fig:ga1-op4}
+%\end{figure}
+
+\begin{remark}
+Two of the three values are always smaller than unity, while for $\rho_{\infty} \leq \onethird$
+all three values are smaller than unity. This is desirable in the case of nonlinear problems.
+\end{remark}
+
+\begin{remark}
+These are the values for the algorithmic parameters that coincide with the values reported in \cite{JanWhi99}.
+\end{remark}
+\end{comment}
+
+
+
+
+
+
+
+\paragraph{Comparing relative nonlinearity}  
+
+As stated before in the algorithm provide in section \ref{sec:ga1-algo} step \ref{alg1:solve} is where most of the time is spend.
+This step will constitute a nonlinear solve when the underlying physical problem is nonlinear.
+The size of the perturbation of  the rate is directly proportional to the perturbation in the solution, given as,
+\begin{align}
+\frac{\partial d_{n+\alpha_f}}{\partial  v_{n+\alpha_m}} =\Delta t \frac{\alpha_f\gamma}{\alpha_{m} }
+\end{align}
+larger values of this coefficient can potentially trigger nonlinearities that are hard to solve.
+To isolate the effect of the algorithm we will look at,
+\begin{align}
+\frac{1}{\Delta t}\frac{\partial d_{n+\alpha_f}}{\partial  v_{n+\alpha_m}} =
+\frac{\alpha_f\gamma}{\alpha_{m} }
+\end{align}
+which is given as function of $\rho_\infty$ in, figure \ref{fig:ga1-comp}.
+\begin{figure}[!htb]
+    \begin{center}
+        \input{python/ga1-comp.pgf}\\
+    \end{center}
+    \caption{Coefficient of proportionality between rate and solution for different parameterizations.}
+        \label{fig:ga1-comp}
+\end{figure}
+\begin{remark}
+The algorithmic parameters given in \cite{JanWhi99} leads to the smallest proportionality coefficient.
+\end{remark}
+
+
+
+\subsubsection{Alternative}  
+
+These eigenvalues are obtained if,
+\begin{subequations}
+\begin{align}
+\alpha_f=&\frac{1}{1 + \rho_1} \\
+\gamma=&\frac{1}{1 + \rho_2}\\
+\alpha_{m}  =& \frac{1}{1 + \rho_1} +\frac{1}{1 + \rho_2} -\onehalf
+\end{align}
+\end{subequations}
+The algorithmic parameters as function of $\rho_{\infty}$ for these eigenvalues are given in figure     \ref{fig:ga1-op3}.
+\begin{align}
+\frac{1}{\Delta t}\frac{\partial d_{n+\alpha_f}}{\partial  v_{n+\alpha_m}} =
+\frac{\alpha_f\gamma}{\alpha_{m} }
+=\frac{1}{2 +  \rho_1 + \rho_2 - 2(\rho_1+1)(\rho_2+1)}
+\end{align}
+
+
+
+\begin{figure*}[t!]
+\begin{center}
+%\subfloat[$\lambda_1 =\rho_{\infty} $ and $ \lambda_2 = 0$.  \label{fig:ga1-alt-p0}]
+%{\input{python/ga1-alt-2p-af-small.pgf}}
+%\subfloat[ $ \lambda_1 = -\rho_{\infty} $ and $\lambda_2= 0$. \label{fig:ga1-alt-m0}]
+%{\input{python/ga1-alt-2p-gm-small.pgf}}
+%\\
+\subfloat[$ \lambda_1 = \rho_{\infty} $ and $\lambda_2= -1 $ . \label{fig:ga1--alt-p1}]
+{\input{python/ga1-alt-2p-am-small.pgf}}
+%\\
+\subfloat[$\lambda_1 = -\rho_{\infty} $and $\lambda_2= -1 $.  \label{fig:ga1--alt-m1}]
+{\input{python/ga1-alt-2p-comp-small.pgf}}
+\caption{The algorithmic parameters for generalized-$\alpha$ for first order problems.}
+\end{center}
+\end{figure*}
+
+
+\begin{figure}
+    \begin{center}
+        \input{python/ga1-alt-2p-comb.pgf}\\
+    \end{center}
+    \caption{Coefficient of proportionality between rate and solution for different parameterizations.}
+        \label{fig:ga1-alt-comp}
+\end{figure}
+
+
+
+
+
+\begin{figure}
+    \begin{center}
+        \input{python/ga1-alt-comp.pgf}\\
+    \end{center}
+    \caption{Coefficient of proportionality between rate and solution for different parameterizations.}
+        \label{fig:ga1-alt-comp}
+\end{figure}
+
+\begin{remark}
+\end{remark}
+
+
+
+\subsubsection{Alternative Reparametrization with $\lambda_2  =0$ }% of generalized-$\alpha$  time integrator for first-order problems}
+
+Instead of selecting $\alpha_{m}$, $\alpha_{f} $ and $\gamma$
+individually it is common for the generalized-$\alpha$ time integrators to instead 
+only specify a spectral radius for the limit  $\lim \lambda \Delta \rightarrow \infty$ and require $2^nd$ order convergence.
+
+\begin{align}\label{eq:ga1-sr-alt0}
+|\lambda_1| = & \rho_{\infty} \\
+|\lambda_2|  =&0
+\end{align}
+
+\begin{comment}
+\paragraph{Option 1: $\lambda_1 =  \rho_{\infty}$ and $\lambda_2=0$ }
+
+These eigenvalues are obtained if,
+\begin{subequations}
+\begin{align}
+\alpha_f=&\frac{1}{1 - \rho} \\
+\gamma =& 1\\
+\alpha_{m} =& \onehalf \left ( \frac{3 -  \rho}{1 - \rho} \right )
+\end{align}
+\end{subequations}
+The algorithmic parameters as function of $\rho_{\infty}$ for these eigenvalues are given in figure     \ref{fig:ga1-alt-p0}.
+%\begin{figure}[!htb]
+%    \begin{center}
+%        \input{python/ga1-alt-p0.pgf}\\
+%    \end{center}
+%    \caption{The algorithmic parameters for generalized-$\alpha$ for first order problems, when $\lambda_1 =  \rho_{\infty}$ and $\lambda_2=0$ . }
+%    \label{fig:ga1-alt-p0}
+%\end{figure}
+\begin{remark}
+These values are always larger than unity. This is not desirable in the case of nonlinear problems.
+\end{remark}
+
+
+\paragraph{Option 2: $ \lambda_1 = -\rho_{\infty} $ and $\lambda_2=0$ }
+These eigenvalues are obtained if,
+\begin{subequations}
+\begin{align}
+\alpha_f=&\frac{1}{1 + \rho} \\
+\gamma=&1\\
+\alpha_m =& \onehalf \left ( \frac{3 +  \rho}{1 + \rho} \right )
+\end{align}
+\end{subequations}
+The algorithmic parameters as function of $\rho_{\infty}$ for these eigenvalues are given in figure     \ref{fig:ga1-alt-m0}.
+%\begin{figure}[!htb]
+%    \begin{center}
+%        \input{python/ga1-alt-m0.pgf}\\
+%    \end{center}
+%    \caption{The algorithmic parameters for generalized-$\alpha$ for first order problems, when  $ \lambda_1 = -\rho_{\infty} $ and $\lambda_2=0$. }
+%    \label{fig:ga1-alt-m0}
+%\end{figure}
+\begin{remark}
+Two of the three values are always larger than unity. This is not desirable in the case of nonlinear problems.
+\end{remark}
+
+
+
+\paragraph{Option 3: $\lambda_1 =  \rho_{\infty}$ and $\lambda_2=1$ }
+
+These eigenvalues are obtained if,
+\begin{subequations}
+\begin{align}
+\alpha_f=&\frac{1}{1 - \rho} \\
+\gamma =& \onehalf \\
+\alpha_{m} =& \frac{1}{1 - \rho} 
+\end{align}
+\end{subequations}
+The algorithmic parameters as function of $\rho_{\infty}$ for these eigenvalues are given in figure     \ref{fig:ga1-alt-p1}.
+%\begin{figure}[!htb]
+%    \begin{center}
+%        \input{python/ga1-alt-p1.pgf}\\
+%    \end{center}
+%    \caption{The algorithmic parameters for generalized-$\alpha$ for first order problems, when $\lambda_1 =  \rho_{\infty}$ and $\lambda_2=1$ . }
+%    \label{fig:ga1-alt-p1}
+%\end{figure}
+\begin{remark}
+These values are always larger than unity. This is not desirable in the case of nonlinear problems.
+\end{remark}
+
+
+
+\paragraph{Option 4: $ \lambda_1 = -\rho_{\infty} $ and $\lambda_2=1$ }
+These eigenvalues are obtained if,
+\begin{subequations}
+\begin{align}
+\alpha_f=&\frac{1}{1 + \rho} \\
+\gamma=&\onehalf\\
+\alpha_m =&\frac{1}{1 + \rho} 
+\end{align}
+\end{subequations}
+The algorithmic parameters as function of $\rho_{\infty}$ for these eigenvalues are given in figure     \ref{fig:ga1-alt-m1}.
+%\begin{figure}[!htb]
+%    \begin{center}
+%        \input{python/ga1-alt-m1.pgf}\\
+%    \end{center}
+%    \caption{The algorithmic parameters for generalized-$\alpha$ for first order problems, when  $ \lambda_1 = -\rho_{\infty} $ and $\lambda_2=1$ . }
+%    \label{fig:ga1-alt-m1}
+%\end{figure}
+\begin{remark}
+Two of the three values are always larger than unity. This is not desirable in the case of nonlinear problems.
+\end{remark}
+\end{comment}
+
+\begin{table}[htp]
+\caption{default}
+\begin{center}
+\begin{tabular}{|c|R{1cm}|R{1cm}||R{1cm}|R{1cm}|R{1.5cm}||R{1cm}|}%{|c||c{}|c||c|c|c||c|}
+\hline
+ & $\lambda_1$  & $\lambda_2$ & $\alpha_f$ & $\gamma$ & $\alpha_m$ & $\frac{\alpha_f \gamma}{\alpha_m}$\\
+ \hline\hline
+Option 1& $ \rho_{\infty}$ & $0$ & $\frac{1}{1 - \rho_{\infty}}$ &$1$ & $\onehalf   \frac{3 -  \rho_{\infty}}{1 - \rho_{\infty}} $ & \\
+Option 2& $ -\rho_{\infty}$ & $0$ & $\frac{1}{1 + \rho_{\infty}}$ &$1$ & $\onehalf  \frac{3 +  \rho_{\infty}}{1 + \rho_{\infty}}$ & \\
+\hline
+Option 3& $ \rho_{\infty}$ & $1$ & $\frac{1}{1 - \rho_{\infty}}$ &$\onehalf$ & $\frac{1}{1 - \rho_{\infty}}$ & $\onehalf$ \\
+Option 4& $ -\rho_{\infty}$ & $1$ & $\frac{1}{1 + \rho_{\infty}}$ &$\onehalf$ & $\frac{1}{1 + \rho_{\infty}}$ & $\onehalf$ \\
+\hline
+\end{tabular}
+\end{center}
+\label{default}
+\end{table}%
+
+
+\begin{figure*}[t!]
+\subfloat[$\lambda_1 =\rho_{\infty} $ and $ \lambda_2 = 0$.  \label{fig:ga1-alt-p0}]
+{\input{python/ga1-alt-p0-small.pgf}}
+\subfloat[ $ \lambda_1 = -\rho_{\infty} $ and $\lambda_2= 0$. \label{fig:ga1-alt-m0}]
+{\input{python/ga1-alt-m0-small.pgf}}
+
+\subfloat[$ \lambda_1 = \rho_{\infty} $ and $\lambda_2= -1 $ . \label{fig:ga1--alt-p1}]
+{\input{python/ga1-alt-p1-small.pgf}}
+\subfloat[$\lambda_1 = -\rho_{\infty} $and $\lambda_2= -1 $.  \label{fig:ga1--alt-m1}]
+{\input{python/ga1-alt-m1-small.pgf}}
+\caption{The algorithmic parameters for generalized-$\alpha$ for first order problems.}
+\end{figure*}
+
+
+\paragraph{Comparing relative nonlinearity}  
+
+As stated before in the algorithm provide in section \ref{sec:ga1-algo} step \ref{alg1:solve} is where most of the time is spend.
+This step will constitute a nonlinear solve when the underlying physical problem is nonlinear.
+The size of the perturbation of  the rate is directly proportional to the perturbation in the solution, given as,
+\begin{align}
+\frac{\partial d_{n+\alpha_f}}{\partial  v_{n+\alpha_m}} =\Delta t \frac{\alpha_f\gamma}{\alpha_{m} }
+\end{align}
+larger values of this coefficient can potentially trigger nonlinearities that are hard to solve.
+To isolate the effect of the algorithm we will look at,
+\begin{align}
+\frac{1}{\Delta t}\frac{\partial d_{n+\alpha_f}}{\partial  v_{n+\alpha_m}} =
+\frac{\alpha_f\gamma}{\alpha_{m} }
+\end{align}
+which is given as function of $\rho_\infty$ in, figure \ref{fig:ga1-comp}.
+\begin{figure}[!htb]
+    \begin{center}
+        \input{python/ga1-alt-comp.pgf}\\
+    \end{center}
+    \caption{Coefficient of proportionality between rate and solution for different parameterizations.}
+        \label{fig:ga1-alt-comp}
+\end{figure}
+\begin{remark}
+The algorithmic parameters given in \cite{JanWhi99} leads to the smallest proportionality coefficient.
+\end{remark}
+
+
+
+\subsection{Summary}
+
+%=============================================
+\section{Review of Generalized-$\alpha$ integration method for second order problems}
+\label{sec:review}
+%=============================================
+In this section we will present the generalized-$\alpha$ integration method for  second-order problems, that is
+\begin{align}
+\ddot{d} +2 \xi \omega \dot{d} +\omega^2d =0
+\end{align}
+or more its more generic form
+\begin{align}
+f \left (\ddot{d}, \dot{d} ,d \right ) =0 .
+\end{align}
+
+We will present the method in a uniform manner and provide the them in different forms. We will provide the governing kinetic and interpolation equation,
+we will translate this in an  algorithmic form amenable for implementation and a systems  form amenable for analysis.
+
+
+\subsection{Generalized-$\alpha$ time integrator for second-order problems}
+The relation for the Generalized $\alpha$  time integrator for second-order problems as introduced by Chung \& Hulbert
+\cite{Hul93} reads:
+\footnote{
+Note that the meaning of the  $\alpha$ levels, viz $\alpha_m$ and $\alpha_f$, have been reinterpreted.
+In the original work \cite{Hul93} the $\alpha$ values are step size in the negative direction with respect to the $n+1$-time-level.
+While in the first order paper \cite{JanWhi99} the $\alpha$ are in the positive direction with respect to the $n$-time-level.
+In both case $\alpha \in [0,1]$ spans the entire time domain between  the $n$ and $n+1$-time levels, however the parameterization is flipped. 
+In this paper we adopt a uniform approach, as used in \cite{JanWhi99}. This means that with respect to \cite{Hul93}, we apply the following transformation:
+$\alpha_{m} = 1 -\alpha_{m, orig}$ and $\alpha_{f} = 1 -\alpha_{f, orig}$
+}
+\begin{subequations}
+\begin{align}
+%\dot{v}_{n+\alpha_m} =& \lambda d_{n+\alpha_f}  \\
+0=&f(a_{n+\alpha_m} ,v_{n+\alpha_f} ,d_{n+\alpha_f}) \label{eq:2nd-dyn}\\
+d_{n+1}   =& d_n + \Delta t   v_{n} +  \onehalf \Delta t^2   a_{n} + \Delta t^2  \beta (a_{n+1}-a_{n}) \label{eq:2nd-kin0}  \\
+v_{n+1}   =& v_n + \Delta t   a_{n} + \Delta t  \gamma (a_{n+1}-a_{n}) \label{eq:2nd-kin1} \\
+d_{n+\alpha_f}   =& d_n +\alpha_f (d_{n+1}-d_{n}) \label{eq:2nd-int0} \\
+v_{n+\alpha_f}   =& v_n +\alpha_f (v_{n+1}-v_{n})\label{eq:2nd-int1}  \\
+a_{n+\alpha_m}   =& a_n +\alpha_m (a_{n+1}-a_{n}) \label{eq:2nd-int2} 
+\end{align}
+\end{subequations}
+
+
+\subsection{Algorithmic presentation}% of generalized-$\alpha$  time integrator for second-order problems}
+
+The following \ref{alg2:steps}-step algorithm gives the steps to go from a know solution, $d_n$, $v_n$ and $a_n$ ,  to the unknown solution on the next time step,
+$d_{n+1}$, $v_{n+1}$ and $a_{n+1}$. 
+
+\begin{comment}
+\begin{enumerate}
+\item Guess $a_{n+1}$, perhaps $a_{n+1} =0$ or  $a_{n+1} =a_{n}$ 
+\item Compute the initial intermediate values,
+\begin{subequations}
+\begin{align}
+\hat{a}_{n+\alpha_m}   =& a_n +\alpha_m (a_{n+1}-a_{n}) \\
+\hat{v}_{n+\alpha_f}   =& v_n +\alpha_f \Delta t(     a_{n} +  \gamma (a_{n+1}-a_{n}) ) \\
+%d_{n+\alpha_f}   =& d_n +\alpha_f \Delta t(   v_{n} +  \onehalf \Delta t   a_{n} + \Delta t  \beta (a_{n+1}-a_{n}) ) \\
+\hat{d}_{n+\alpha_f}   =& d_n +\alpha_f \Delta t  v_{n} +  \onehalf \alpha_f \Delta t^2  (a_{n} +2  \beta (a_{n+1}-a_{n}) ) 
+\end{align}
+\end{subequations}
+\item\label{alg2:solve} Solve  for the update $\Delta a_{n+\alpha_m}$, such that,
+\begin{align}
+f\left(
+\hat{a}_{n+\alpha_m}+\Delta a_{n+\alpha_m},
+\hat{v}_{n+\alpha_f} + \frac{\partial v_{n+\alpha_f}}{\partial  a_{n+\alpha_m}}\Delta a_{n+\alpha_m},
+\hat{d}_{n+\alpha_f}+ \frac{\partial d_{n+\alpha_f}}{\partial  a_{n+\alpha_m}}\Delta a_{n+\alpha_m}
+\right ) =&0
+\end{align}
+where
+\begin{subequations}
+\begin{align}
+\frac{\partial v_{n+\alpha_f}}{\partial  a_{n+\alpha_m}} =&
+\frac{\partial v_{n+\alpha_f}}{\partial  v_{n+1}} 
+\frac{\partial v_{n+1}}{\partial  a_{n+1}}
+\frac{\partial a_{n+1}}{\partial  a_{n+\alpha_m}}
+%= \alpha_f     \Delta t  \gamma    \alpha_m^{-1}
+=\frac{\alpha_f }{\alpha_m}\gamma \Delta t  \\ 
+\frac{\partial d_{n+\alpha_f}}{\partial  a_{n+\alpha_m}} =&
+\frac{\partial d_{n+\alpha_f}}{\partial  v_{n+1}} 
+\frac{\partial d_{n+1}}{\partial  a_{n+1}}
+\frac{\partial a_{n+1}}{\partial  a_{n+\alpha_m}}
+%= \alpha_f   \Delta t^2  \beta    \alpha_m^{-1}
+=\frac{\alpha_f }{\alpha_m} \beta  \Delta t^2  
+\end{align}
+\end{subequations}
+\item Update the new solution as follows,
+\begin{subequations}
+\begin{align}
+%a_{n+\alpha_m}   =& a_n +\alpha_m (a_{n+1}-a_{n}) \\
+a_{n+1} =&
+\frac{1}{ \alpha_m} (\hat{a}_{n+\alpha_m}+\Delta a_{n+\alpha_m})   + \frac{\alpha_m -1}{\alpha_m} a_n \\
+v_{n+1}   =& v_n + \Delta t   a_{n} + \Delta t  \gamma (a_{n+1}-a_{n}) \\
+d_{n+1}   =& d_n + \Delta t   v_{n} +  \onehalf \Delta t^2   a_{n} + \Delta t^2  \beta (a_{n+1}-a_{n})   
+\end{align}
+\end{subequations}
+\label{alg2:steps}
+\end{enumerate}
+\begin{remark}
+Analogous to the algorithm for first order problems it is expected that the bulk of the time is spend in step \ref{alg2:solve}, which in general will be a nonlinear system of equations. One could choice to solve for another unknow.
+\end{remark}
+\end{comment}
+
+\subsection{Algorithmic presentation}% of generalized-$\alpha$  time integrator for second-order problems}
+
+The following \ref{alg2:steps}-step algorithm gives the steps to go from a know solution, $d_n$, $v_n$ and $a_n$ ,  to the unknown solution on the next time step,
+$d_{n+1}$, $v_{n+1}$ and $a_{n+1}$. 
+
+\begin{enumerate}
+\item Guess $a_{n+1}$, perhaps $a_{n+1} =0$ or  $a_{n+1} =a_{n}$ 
+\item Compute the associated solutions,
+\begin{subequations}
+\begin{align}
+d_{n+1}   =& d_n + \Delta t   v_{n} +  \onehalf \Delta t^2   a_{n} + \Delta t^2  \beta (a_{n+1}-a_{n})   \\
+v_{n+1}   =& v_n + \Delta t   a_{n} + \Delta t  \gamma (a_{n+1}-a_{n}) 
+\end{align}
+\end{subequations}
+
+\item Compute the initial intermediate values,
+\begin{subequations}
+\begin{align}
+\hat{a}_{n+\alpha_m}   =& a_n +\alpha_m (a_{n+1}-a_{n}) \\
+\hat{v}_{n+\alpha_f}   =& v_n +\alpha_f (v_{n+1}-v_{n}) \\
+\hat{d}_{n+\alpha_f}   =& d_n +\alpha_f (d_{n+1}-d_{n}) 
+\end{align}
+\end{subequations}
+\item\label{alg2:solve} Solve  for the update $\Delta a_{n+\alpha_m}$, such that,
+\begin{align}
+f\left(
+\hat{a}_{n+\alpha_m}+\Delta a_{n+\alpha_m},
+\hat{v}_{n+\alpha_f} + \frac{\partial v_{n+\alpha_f}}{\partial  a_{n+\alpha_m}}\Delta a_{n+\alpha_m},
+\hat{d}_{n+\alpha_f}+ \frac{\partial d_{n+\alpha_f}}{\partial  a_{n+\alpha_m}}\Delta a_{n+\alpha_m}
+\right ) =&0
+\end{align}
+where
+\begin{subequations}
+\begin{align}
+\frac{\partial v_{n+\alpha_f}}{\partial  a_{n+\alpha_m}} =&
+\frac{\partial v_{n+\alpha_f}}{\partial  v_{n+1}} 
+\frac{\partial v_{n+1}}{\partial  a_{n+1}}
+\frac{\partial a_{n+1}}{\partial  a_{n+\alpha_m}}
+%= \alpha_f     \Delta t  \gamma    \alpha_m^{-1}
+=\frac{\alpha_f }{\alpha_m}\gamma \Delta t  \\ 
+\frac{\partial d_{n+\alpha_f}}{\partial  a_{n+\alpha_m}} =&
+\frac{\partial d_{n+\alpha_f}}{\partial  v_{n+1}} 
+\frac{\partial d_{n+1}}{\partial  a_{n+1}}
+\frac{\partial a_{n+1}}{\partial  a_{n+\alpha_m}}
+%= \alpha_f   \Delta t^2  \beta    \alpha_m^{-1}
+=\frac{\alpha_f }{\alpha_m} \beta  \Delta t^2  
+\end{align}
+\end{subequations}
+\item Update the new solution as follows,
+\begin{subequations}
+\begin{align}
+%a_{n+\alpha_m}   =& a_n +\alpha_m (a_{n+1}-a_{n}) \\
+a_{n+1} =&
+\frac{1}{ \alpha_m} (\hat{a}_{n+\alpha_m}+\Delta a_{n+\alpha_m})   + \frac{\alpha_m -1}{\alpha_m} a_n \\
+v_{n+1}   =& v_n + \Delta t   a_{n} + \Delta t  \gamma (a_{n+1}-a_{n}) \\
+d_{n+1}   =& d_n + \Delta t   v_{n} +  \onehalf \Delta t^2   a_{n} + \Delta t^2  \beta (a_{n+1}-a_{n})   
+\end{align}
+\end{subequations}
+\label{alg2:steps}
+\end{enumerate}
+\begin{remark}
+Analogous to the algorithm for first order problems it is expected that the bulk of the time is spend in step \ref{alg2:solve}, which in general will be a nonlinear system of equations. One could choice to solve for another unknow.
+\end{remark}
+
+
+\subsection{System of equations presentation}% of generalized-$\alpha$  time integrator for second-order problems}
+
+For the stability analysis we will look at a simple linear model equation,
+\begin{align}
+f(a,v ,d) = a +2 \xi \omega v +\omega^2d =0
+\end{align}
+Substituting \eqref{eq:2nd-int0},\eqref{eq:2nd-int1} and \eqref{eq:2nd-int2} into
+\eqref{eq:2nd-dyn} together with \eqref{eq:2nd-kin0} and \eqref{eq:2nd-kin1}gives,
+\begin{subequations}
+\begin{align}
+0=& a_n +\alpha_m (a_{n+1}-a_{n}) ) +2 \xi \omega(v_n +\alpha_f (v_{n+1}-v_{n}))+\omega^2(d_n +\alpha_f (d_{n+1}-d_{n}))\\
+d_{n+1}   =& d_n + \Delta t   v_{n} +  \onehalf \Delta t^2   a_{n} + \Delta t^2  \beta (a_{n+1}-a_{n})   \\
+v_{n+1}   =& v_n + \Delta t   a_{n} + \Delta t  \gamma (a_{n+1}-a_{n})
+\end{align}
+\end{subequations}
+Which can be translated in the following system of equations,
+\begin{align}
+\left ( \begin{array}{ccc}
+\omega^2 \Delta t^2 \alpha_f &2 \xi \omega\Delta t \alpha_f&  \alpha_m\\
+1&0&-\beta\\
+0&1&-\gamma\\
+\end{array} \right )
+\left ( \begin{array}{c}
+d_{n+1} \\
+\Delta t v_{n+1}\\
+\Delta t^2 a_{n+1}
+\end{array} \right )
+= \qquad\qquad\qquad\qquad\qquad\qquad\qquad\qquad \nn\\\qquad\qquad\qquad\qquad\qquad\qquad\qquad\qquad
+\left ( \begin{array}{ccc}
+\omega^2 \Delta t^2 (\alpha_f-1) &2 \xi \omega\Delta t (\alpha_f-1)&  \alpha_m-1\\
+1&1&\onehalf - \beta\\
+0&1&1-\gamma\\
+\end{array} \right )
+\left ( \begin{array}{c}
+d_{n} \\
+\Delta t v_{n}\\
+\Delta t^2 a_{n}
+\end{array} \right )
+\end{align}
+or alternatively
+\begin{align}
+\left ( \begin{array}{c}
+d_{n+1} \\
+\Delta t v_{n+1}\\
+\Delta t^2 a_{n+1}
+\end{array} \right )
+=
+C 
+\left ( \begin{array}{c}
+d_{n} \\
+\Delta t v_{n}\\
+\Delta t^2 a_{n}
+\end{array} \right )
+\end{align}
+where
+\begin{small}
+\begin{align}
+C =&\frac{1}{\delta}
+\left[\begin{matrix}
+2 \alpha_{f} \Delta t \gamma \omega \xi + \alpha_{m} \qquad\qquad  & 
+\!2( \alpha_{f}  \gamma -  \beta ) \Delta t \omega \xi + \alpha_{m} & 
+\!( \gamma - 2\beta )\alpha_{f}  \Delta t  \omega \xi  - \beta + \onehalf  \alpha_{m}\\
+%%%
+\qquad + \beta  \Delta t^{2} \omega^{2} \left(\alpha_{f} - 1\right) &&\\
+ &&\\
+%%
+\!\!\! -\gamma   \Delta t^{2} \omega^{2} & 
+\!\!\!\!\!\!\! \!\! \!\!(\beta - \gamma)\alpha_{f}   \Delta t^{2} \omega^{2} + \alpha_{m} \qquad\qquad & 
+\!\!\!(\beta - \onehalf       ) \alpha_{f} \Delta t^{2} \omega^{2}  
+ +\gamma(\alpha_m - 1)\\
+%\alpha_{f}  \Delta t^{2} \gamma \omega^{2} \left(\beta - \onehalf\right) - \gamma \left(\alpha_{m} - 1\right) - \left(\gamma - 1\right) \left(\alpha_{f} \beta  \Delta t^{2} \omega^{2} + \alpha_{m}\right)\\
+&\qquad + 2  \Delta t \gamma \omega \xi \left(\alpha_{f} - 1\right) &\qquad -(\gamma - 1       ) (\alpha_{f} \beta \Delta t^{2} \omega^{2}  + \alpha_m )\\
+ &&\\
+%%
+\!\!\!\!\!\! -\Delta t^{2} \omega^{2}  &
+\!\!\!\!\!\! \Delta t \omega \left(- \alpha_{f}  \Delta t \omega - 2 \xi\right) & 
+\!\!\!\!\!\!\!  \!\!  \!\!   \!\!  \!\!   \!\!  \!\!   \!\!  \!\!   \!\!  \!\! 
+\!\!\!\!\!\!\!  \!\!  \!\! \alpha_{f}  \Delta t^{2} \omega^{2} \left(\beta - \onehalf\right) \qquad\qquad \\
+&&\qquad + 2 \alpha_{f}  \Delta t \omega \xi \left(\gamma - 1\right) + \alpha_{m}- 1\\
+ &&\\
+\end{matrix}\right]
+\end{align}
+\end{small}
+and
+\begin{align}
+\delta =& \alpha_{f} \beta  \Delta t^{2} \omega^{2} + 2 \alpha_{f}  \Delta t \gamma \omega \xi + \alpha_{m}
+\end{align}
+
+
+\subsection{Stability requirements}% of generalized-$\alpha$  time integrator for second-order problems}
+
+To simplify the stability analysis we will look what happen in the limits when $\lambda \Delta t \rightarrow 0$and $\lambda \Delta t \rightarrow \infty$.
+When $\lambda \Delta t \rightarrow 0$ the amplification matrix becomes,
+\begin{align}
+C_0=\left[\begin{matrix}
+1 &1 &   \onehalf  -\frac{\beta}{\alpha_m}  \\
+%%
+0& 1 &   1 -\frac{\gamma}{\alpha_m}\\
+%%
+0&0& 1-\frac{1}{\alpha_m}  \\
+\end{matrix}\right]
+\end{align}
+which has the following eigenvalues,
+\begin{subequations}
+\begin{align}
+ \lambda_1 =&  \lambda_2 =  1\\ 
+ \lambda_3 =&         \frac{ \alpha_{m}-1 }{\alpha_{m}}  \label{eq:ga2_ev0}
+\end{align}
+\end{subequations}
+
+On the other hand in the limit of $\lambda \Delta \rightarrow \infty$ the amplification matrix becomes,
+\begin{align}
+C_\infty=
+\left[\begin{matrix}
+1 - \frac{ 1}{\alpha_{f}} & 0 & 0\\
+-\frac{\gamma}{\alpha_{f} \beta} & 
+1-\frac{\gamma}{\beta} & 
+1-  \frac{\gamma }{2\beta}\\
+-\frac{1}{\alpha_{f} \beta} &  - \frac{1}{\beta} & 1 - \frac{1}{2\beta}
+\end{matrix}\right]
+\end{align}
+which has the following eigenvalues,
+\begin{subequations}
+\begin{align}
+ \lambda_1 =&   \frac{4 \beta - 2 \gamma - 1}{4 \beta} - \frac{\sqrt{- 16 \beta + 4 \gamma^{2} + 4 \gamma + 1}}{4 \beta}\label{eq:ga2_evinf_1} \\
+ \lambda_2 =&       \frac{4 \beta - 2 \gamma - 1}{4 \beta} + \frac{\sqrt{- 16 \beta + 4 \gamma^{2} + 4 \gamma + 1}}{4 \beta} \label{eq:ga2_evinf_2}\\ 
+ \lambda_3 =&         \frac{\alpha_{f} -1}{\alpha_{f}} \label{eq:ga2_evinf_3}
+\end{align}
+\end{subequations}
+
+From  \eqref{eq:ga2_ev0} and \eqref{eq:ga2_evinf_3} it follows directly that $| \lambda_3| \leq 1$ when
+\begin{subequations}
+\begin{align}
+\onehalf \leq & \alpha_m \\% \leq \infty \\
+\onehalf \leq &\alpha_f % \\leq \infty \\
+\end{align}
+\end{subequations}
+Restrictions for $\beta$ and $\gamma$ are less straight forward.
+Visual inspection of \eqref{eq:ga2_evinf_1}  and \eqref{eq:ga2_evinf_2}  reveals that $| \lambda_1| \leq 1$ and $| \lambda_2| \leq 1$ when,
+\begin{subequations}
+\begin{align}
+\onehalf \leq & \gamma \\% \\leq \infty
+\onehalf  \gamma  \leq &\beta 
+\end{align}
+\end{subequations}
+From \eqref{eq:ga2_evinf_1}  and \eqref{eq:ga2_evinf_2}  it is easy to see that two repeated eigenvalues occur when
+\begin{align}
+\beta   =\frac{1}{4} \gamma^{2} + \frac{1}{4} \gamma + \frac{1}{16} \label{eq:ga2-beta-disc0}% \\leq \infty
+\end{align}
+for $\beta$-values below that there are two distinct real eigenvalues , while above 
+the eigenvalues are a complex conjugate pair.
+
+\subsection{Second-order accuracy}% of generalized-$\alpha$  time integrator for second-order problems}
+
+Similar to the exposition in section \ref{sec:ga1-2ndorder}, the accuracy can be determined using the. characteristic polynomial.
+For a $3x3$-matrix this polynomial is given by,
+\begin{align}
+p_C(\lambda) = %\det(\lambda I - A) = 
+\lambda^3 - \tr(C)\lambda^2 + \frac{1}{2} \left[ (\tr(C))^2 - \tr(C^2) \right] \lambda - \det(C)
+\end{align}
+And therefore the truncation error is given by
+\begin{align}
+\tau = d^{n+1} - \tr(C)d^{n}  + \frac{1}{2} \left[ (\tr(C))^2 - \tr(C^2) \right] d^{n-1} - \det(C) d^{n-2}
+\end{align}
+\begin{comment}
+where
+\begin{subequations}
+\begin{align}
+\tr(C) &=\frac{
+ \left( \alpha_{f} (\beta-  \gamma  - \onehalf) +  \beta \right)  \omega^{2}  \Delta t^{2} 
++ 2\left( \alpha_{f} (\gamma - 1) +  \gamma \right) \omega \xi \Delta t 
++ 1  + \alpha_{m}}
+{\alpha_{f} \beta \Delta t^{2} \omega^{2} + 2 \alpha_{f} \Delta t \gamma \omega \xi +  \alpha_{m}}
+\\
+\left[ (\tr(C))^2 - \tr(C^2) \right] &= 
+ \frac{\left(2 \alpha_{f} ( 1 -  \beta)  + 4 \beta- 2 \gamma  -  1\right)\omega^{2} \Delta t^{2}
++  4\left( \gamma (2-  \alpha_{f})  - 1 \right)\omega \xi   \Delta t
++ 4- 2 \alpha_{m} }
+{\alpha_{f} \beta \Delta t^{2} \omega^{2} + 2 \alpha_{f} \Delta t \gamma \omega \xi +  \alpha_{m}}
+\\
+\det(C) &=  \frac{(\alpha_{f}-1) (\gamma - \beta - \onehalf)  \omega^{2}  \Delta t^{2} 
++ 2  (\alpha_{f}-1) (1-\gamma)  \omega \xi   \Delta t
++ 1-  \alpha_{m} }
+{\alpha_{f} \beta \Delta t^{2} \omega^{2} + 2 \alpha_{f} \Delta t \gamma \omega \xi +  \alpha_{m}}
+\end{align}
+\end{subequations}
+\end{comment}
+where the taylor-series form of the exact solution  are
+\begin{subequations}
+\begin{align}
+d^{n+1}  =& y_0 e^{\lambda t^{n+1}} = y^{n} e^{\lambda \Delta t } = y^{n} (1 + \lambda \Delta t  + \onehalf \lambda^2 \Delta t^2  + \frac{1}{6}\lambda^3 \Delta t^3  + \bigO(\Delta t^4))\\
+d^{n}   =& y_0 e^{\lambda t^n}\\
+d^{n-1}   =& y_0 e^{\lambda t^{n-1}}= y^{n} e^{-\lambda \Delta t }  =y^{n} (1 - \lambda \Delta t  + \onehalf \lambda^2 \Delta t^2 - \frac{1}{6}\lambda^3 \Delta t^3  + \bigO(\Delta t^4)) \\
+d^{n-2}   =& y_0 e^{\lambda t^{n-1}}= y^{n} e^{-\lambda \Delta t }  =y^{n} (1 - 2 \lambda \Delta t  + 2 \lambda^2 \Delta t^2 - \frac{8}{6}\lambda^3 \Delta t^3  + \bigO(\Delta t^4))
+\end{align}
+\end{subequations}
+Combining yields,
+\begin{align}
+\tau = \frac{\alpha_m^2(\lambda^3\Delta t^3( \alpha_f - \alpha_m +\gamma - \onehalf)i+  \bigO(\Delta t^4))}
+{(\alpha_{f} \beta \Delta t^{2} \omega^{2} + 2 \alpha_{f} \Delta t \gamma \omega \xi +  \alpha_{m})^3}
+\end{align}
+which indicates that
+\begin{align}
+\alpha_m =  \alpha_f   +\gamma - \onehalf \label{eq:ga2-2nd-req}
+\end{align}
+would result in  $\tau =  \bigO(\Delta t^4)$
+\begin{align}
+\tau =  \bigO(\Delta t^4)
+\end{align}
+
+
+
+\subsection{Reparametrization}% of generalized-$\alpha$  time integrator for first-order problems}
+
+Equivalent to the first-order integration method it is common to specify a spectral radius for the limit  $\lim \lambda \Delta \rightarrow \infty$ 
+and compute $\alpha_{m}$, $\alpha_{f} $,  $\beta$and $\gamma$.
+This means
+\begin{align}\label{eq:ga2-sr}
+\rho_{\infty} = 
+|\lambda_1| = 
+|\lambda_2| =|\lambda_3|   
+\end{align}
+
+In this case that means
+
+ \eqref{eq:ga2-beta-disc0}
+
+\begin{subequations}
+\begin{align}
+ \lambda_{1,2} %=&   \frac{4 \beta - 2 \gamma - 1}{4 \beta}  \\
+% =   \frac{\gamma^{2} + \gamma + \frac{1}{4} - 2 \gamma - 1}{\gamma^{2} + \gamma + \frac{1}{4}}\\
+ % =&   \frac{4\gamma^{2}   - 4 \gamma - 3}{4\gamma^{2} + 4\gamma + 1}\\
+ %%  =&1 -   \frac{2 \gamma + 1}{4 \beta}  \nn \\
+  %=&  1 -   \frac{2 \gamma + 1}{\gamma^{2} + \gamma + \frac{1}{4}}  \\
+%%%%  =&  1 -   4 \cdot \frac{2 \gamma + 1}{4\gamma^{2} + 4\gamma + 1}  \nn\\
+  %  =&  1 -   4 \frac{2 \gamma + 1}{(2 \gamma + 1)(2 \gamma + 1)}  \\
+        =&  1 -    \frac{4}{2 \gamma + 1}  \\
+ \lambda_3 =&         \frac{1- \alpha_{f} }{\alpha_{f}} 
+\end{align}
+\end{subequations}
+
+\paragraph{Option 1: $ \lambda_{1,2} = \lambda_{3} = \rho $} 
+
+\begin{align}
+\alpha_f=&\frac{1}{1 - \rho} \\
+\gamma =& \onehalf \left ( \frac{3 +  \rho}{1 - \rho} \right ) 
+\end{align}
+
+Furthermore
+\begin{align}
+\beta   =& \frac{1}{4} \gamma^{2} + \frac{1}{4} \gamma + \frac{1}{16} \tag{\ref{eq:ga2-beta-disc0}}\\
+\alpha_m =&  \alpha_f   +\gamma - \onehalf \tag{\ref{eq:ga2-2nd-req}}
+\end{align}
+
+%\begin{figure}[!htb]
+%    \begin{center}
+%        \input{python/ga2-op1.pgf}\\
+%    \end{center}
+%    \caption{$\lambda_1 = \lambda_2=-\rho_{\infty} $}
+%\end{figure}
+
+\subsubsection{Option 2: $ \lambda_{1,2} = \rho $ and $\lambda_{3} = -\rho $}  
+
+\begin{align}
+\alpha_f=&\frac{1}{1 + \rho} \\
+\gamma =& \onehalf \left ( \frac{3 +  \rho}{1 - \rho} \right )
+\end{align}
+
+\eqref{eq:ga2-beta-disc0} \eqref{eq:ga2-2nd-req}
+
+
+%\begin{figure}[!htb]
+%    \begin{center}
+%        \input{python/ga2-op2.pgf}\\
+%    \end{center}
+%    \caption{$\lambda_1 = \lambda_2=-\rho_{\infty} $}
+%\end{figure}
+
+\subsubsection{Option 3: $ \lambda_{1,2} = -\rho $ and $\lambda_{3} = \rho $} 
+
+\begin{align}
+\alpha_f=&\frac{1}{1 - \rho} \\
+\gamma =& \onehalf \left ( \frac{3 -  \rho}{1 + \rho} \right )
+\end{align}
+
+%\begin{figure}[!htb]
+%    \begin{center}
+%        \input{python/ga2-op3.pgf}\\
+%    \end{center}
+%    \caption{$\lambda_1 = \lambda_2=-\rho_{\infty} $}
+%\end{figure}
+
+
+\subsubsection{Option 4: $ \lambda_{1,2} = \lambda_{3} = -\rho $} 
+
+\begin{align}
+\alpha_f=&\frac{1}{1 + \rho} \\
+\gamma =& \onehalf \left ( \frac{3 -  \rho}{1 + \rho} \right )\
+\end{align}
+
+%\begin{figure}[!htb]
+%    \begin{center}
+%        \input{python/ga2-op4.pgf}\\
+%    \end{center}
+%    \caption{$\lambda_1 = \lambda_2=-\rho_{\infty} $}
+%\end{figure}
+
+
+\begin{figure*}[t!]
+\subfloat[$\lambda_1 = \lambda_2 = \rho_{\infty}$.  \label{fig:ga2-op1}]
+{\input{python/ga2-op1-small.pgf}}
+\subfloat[ $ \lambda_1 = -\rho_{\infty} $ and $\lambda_2= \rho_{\infty} $. \label{fig:ga2-op2}]
+{\input{python/ga2-op2-small.pgf}}
+
+\subfloat[$ \lambda_1 = \rho_{\infty} $ and $\lambda_2= -\rho_{\infty} $ . \label{fig:ga2-op3}]
+{\input{python/ga2-op3-small.pgf}}
+\subfloat[$\lambda_1 = \lambda_2=-\rho_{\infty} $.  \label{fig:ga2-op4}]
+{\input{python/ga2-op4-small.pgf}}
+\caption{The algorithmic parameters for generalized-$\alpha$ for first order problems.}
+\end{figure*}
+
+
+\begin{table}[htp]
+\caption{default}
+\begin{center}
+\begin{tabular}{|c|R{1cm}|R{1cm}||R{1cm}|R{1cm}|R{1.5cm}||R{1cm}|}%{|c||c{}|c||c|c|c||c|}
+\hline
+ & $\lambda_1$  & $\lambda_2$ & $\alpha_f$ & $\gamma$ & $\alpha_m$ & $\frac{\alpha_f \gamma}{\alpha_m}$\\
+ \hline\hline
+Option 1& $ \rho_{\infty}$ & $\rho_{\infty}$ & $\frac{1}{1 - \rho_{\infty}}$ &$1$ & $\onehalf   \frac{3 -  \rho_{\infty}}{1 - \rho_{\infty}} $ & \\
+Option 2& $ -\rho_{\infty}$ & $\rho_{\infty}$ & $\frac{1}{1 + \rho_{\infty}}$ &$1$ & $\onehalf  \frac{3 +  \rho_{\infty}}{1 + \rho_{\infty}}$ & \\
+\hline
+Option 3& $ \rho_{\infty}$ & $-\rho_{\infty}$ & $\frac{1}{1 - \rho_{\infty}}$ &$\onehalf$ & $\frac{1}{1 - \rho_{\infty}}$ & $\onehalf$ \\
+Option 4& $ -\rho_{\infty}$ & $-\rho_{\infty}$ & $\frac{1}{1 + \rho_{\infty}}$ &$\onehalf$ & $\frac{1}{1 + \rho_{\infty}}$ & $\onehalf$ \\
+\hline
+\end{tabular}
+\end{center}
+\label{default}
+\end{table}%
+
+
+\begin{figure*}[t!]
+\subfloat[$\lambda_1 =\rho_{\infty} $ and $ \lambda_2 = 0$.  \label{fig:ga1-alt-p0}]
+{\input{python/ga1-alt-p0-small.pgf}}
+\subfloat[ $ \lambda_1 = -\rho_{\infty} $ and $\lambda_2= 0$. \label{fig:ga1-alt-m0}]
+{\input{python/ga1-alt-m0-small.pgf}}
+
+\subfloat[$ \lambda_1 = \rho_{\infty} $ and $\lambda_2= -1 $ . \label{fig:ga1--alt-p1}]
+{\input{python/ga1-alt-p1-small.pgf}}
+\subfloat[$\lambda_1 = -\rho_{\infty} $and $\lambda_2= -1 $.  \label{fig:ga1--alt-m1}]
+{\input{python/ga1-alt-m1-small.pgf}}
+\caption{The algorithmic parameters for generalized-$\alpha$ for first order problems.}
+\end{figure*}
+
+\subsubsection{Compare}  
+
+\begin{subequations}
+\begin{align}
+\frac{1}{\Delta t }\frac{\partial v_{n+\alpha_f}}{\partial  a_{n+\alpha_m}} 
+=&\frac{\alpha_f }{\alpha_m}\gamma 
+\nn\\
+\frac{1}{\Delta t^2 }\frac{\partial d_{n+\alpha_f}}{\partial  a_{n+\alpha_m}} 
+=&\frac{\alpha_f }{\alpha_m} \beta   
+\end{align}
+\end{subequations}
+
+
+%\begin{figure*}[t!]
+%\subfloat[f  \label{fig:ga2-comp-a}]
+%{\input{python/ga2-comp-a-small.pgf}}
+%\subfloat[ f. \label{fig:ga2-comp-b}]
+%{\input{python/ga2-comp-b-small.pgf}}
+%\end{figure*}
+
+
+
+\begin{figure}[!htb]
+    \begin{center}
+        \input{python/ga2-comp-a.pgf}\\
+    \end{center}
+    \caption{Compare.}
+\end{figure}
+
+\begin{figure}[!htb]
+    \begin{center}
+        \input{python/ga2-comp-b.pgf}\\
+    \end{center}
+    \caption{Compare.}
+\end{figure}
+
+
+\subsection{Alternative Reparametrization}% of generalized-$\alpha$  time integrator for first-order problems}
+
+Equivalent to the first-order integration method it is common to specify a spectral radius for the limit  $\lim \lambda \Delta \rightarrow \infty$ 
+and compute $\alpha_{m}$, $\alpha_{f} $,  $\beta$and $\gamma$.
+This means
+\begin{align}\label{eq:ga2-sr}
+\rho_{\infty} = 
+|\lambda_1| = 
+|\lambda_2| =|\lambda_3|   
+\end{align}
+
+In this case that means
+
+ \eqref{eq:ga2-beta-disc0}
+
+\begin{subequations}
+\begin{align}
+ \lambda_{1,2} %=&   \frac{4 \beta - 2 \gamma - 1}{4 \beta}  \\
+% =   \frac{\gamma^{2} + \gamma + \frac{1}{4} - 2 \gamma - 1}{\gamma^{2} + \gamma + \frac{1}{4}}\\
+ % =&   \frac{4\gamma^{2}   - 4 \gamma - 3}{4\gamma^{2} + 4\gamma + 1}\\
+ %%  =&1 -   \frac{2 \gamma + 1}{4 \beta}  \nn \\
+  %=&  1 -   \frac{2 \gamma + 1}{\gamma^{2} + \gamma + \frac{1}{4}}  \\
+%%%%  =&  1 -   4 \cdot \frac{2 \gamma + 1}{4\gamma^{2} + 4\gamma + 1}  \nn\\
+  %  =&  1 -   4 \frac{2 \gamma + 1}{(2 \gamma + 1)(2 \gamma + 1)}  \\
+        =&  1 -    \frac{4}{2 \gamma + 1}  \\
+ \lambda_3 =&         \frac{1- \alpha_{f} }{\alpha_{f}} 
+\end{align}
+\end{subequations}
+
+
+Furthermore \ref{eq:ga2-beta-disc0} \ref{eq:ga2-2nd-req}
+
+
+
+
+\begin{align}
+ \frac{4 \beta - 2 \gamma - 1}{4 \beta} =0
+\end{align}
+
+\begin{align}
+1 -  \frac{2 \gamma + 1}{4 \beta} =0
+\end{align}
+
+
+\begin{align}
+ \frac{2 \gamma + 1}{4 \beta} =1
+\end{align}
+
+\begin{align}
+2 \gamma + 1=4 \beta
+\end{align}
+
+\begin{align}
+ \beta = 
+\onehalf \gamma + \onequart
+\end{align}
+
+\begin{subequations}
+\begin{align}
+ |\lambda_{1,2}| =&   \frac{\sqrt{- 16 \beta + 4 \gamma^{2} + 4 \gamma + 1}}{4 \beta}\\
+ =&   \frac{\sqrt{- 16 \onehalf \gamma + \onequart + 4 \gamma^{2} + 4 \gamma + 1}}{4 \onehalf \gamma + \onequart}\\
+ =&  \frac{\sqrt{- 8 \gamma -4 + 4 \gamma^{2} + 4 \gamma + 1}}{2 \gamma + 1}\\
+ =&  \frac{\sqrt{ 4 \gamma^{2}  - 4 \gamma -3}}{2 \gamma + 1}\\
+ \lambda_3 =&         \frac{1- \alpha_{f} }{\alpha_{f}} 
+\end{align}
+\end{subequations}
+
+\begin{align}
+(2 \gamma + 1)^2 \rho^2 = 4 \gamma^{2}  - 4 \gamma -3\\
+(4 \gamma^2 + 4 \gamma + 1) \rho^2 = 4 \gamma^{2}  - 4 \gamma -3\\
+ 4(1-\rho^2) \gamma^{2}  -  4(1+\rho^2) \gamma -3-\rho^2  =0
+\end{align}
+
+\begin{align}
+\gamma 
+&= \frac{4(1+\rho^2) \pm \sqrt{16(1+\rho^2)^2  +16 (1-\rho^2)(3+\rho^2)  }}{8(1-\rho^2) }\\
+&= \frac{4(1+\rho^2) \pm 4 \sqrt{(1+\rho^2)^2  + (1-\rho^2)(3+\rho^2)  }}{8(1-\rho^2) }\\
+&= \frac{(1+\rho^2) \pm  \sqrt{(1+\rho^2)^2  + (1-\rho^2)(3+\rho^2)  }}{2(1-\rho^2) }
+\end{align}
+
+\newpage
+BLA2
+\begin{align}
+\beta   =\frac{1}{4} \gamma^{2} + \frac{1}{4} \gamma + \frac{1}{16} \label{eq:ga2-beta-disc0}% \\leq \infty
+\end{align}
+AND
+\begin{align}
+ \beta = 
+\onehalf \gamma + \onequart
+\end{align}
+THUS
+\begin{align}
+\onehalf \gamma + \onequart  =\frac{1}{4} \gamma^{2} + \frac{1}{4} \gamma + \frac{1}{16} \label{eq:ga2-beta-disc0}% \\leq \infty
+\end{align}
+\begin{align}
+2\gamma + 1  =  \gamma^{2} +  \gamma + \frac{1}{4} 
+\end{align}
+
+
+\begin{align}
+ 0=  \gamma^{2} -  \gamma - \frac{3}{4} =(\gamma - \frac{3}{2})(\gamma + \frac{1}{2})
+\end{align}
+
+\begin{align}
+\gamma &= \frac{3}{2} &\gamma &= -\frac{1}{2}
+\end{align}
+
+\begin{align}
+ \beta = 
+\onehalf  \frac{3}{2} + \onequart = 1
+\end{align}
+
+
+\begin{align}
+ 2 \beta = 
+ \gamma + \onehalf
+\end{align}
+\begin{align}
+ \gamma =
+ 2 \beta - \onehalf
+\end{align}
+
+\newpage
+\paragraph{Option 1: $ \lambda_{1,2} = \lambda_{3} = \rho $} 
+
+\begin{align}
+\alpha_f=&\frac{1}{1 - \rho} \\
+\gamma =& \onehalf \left ( \frac{3 +  \rho}{1 - \rho} \right ) 
+\end{align}
+
+Furthermore
+\begin{align}
+\beta   =& \frac{1}{4} \gamma^{2} + \frac{1}{4} \gamma + \frac{1}{16} \tag{\ref{eq:ga2-beta-disc0}}\\
+\alpha_m =&  \alpha_f   +\gamma - \onehalf \tag{\ref{eq:ga2-2nd-req}}
+\end{align}
+
+
+\begin{figure}[!htb]
+    \begin{center}
+        \input{python/ga2-op1.pgf}\\
+    \end{center}
+    \caption{$\lambda_1 = \lambda_2=-\rho_{\infty} $}
+\end{figure}
+
+
+
+\subsection{Reparametrization}% of generalized-$\alpha$  time integrator for first-order problems}
+
+Equivalent to the first-order integration method it is common to specify a spectral radius for the limit  $\lim \lambda \Delta \rightarrow \infty$ 
+and compute $\alpha_{m}$, $\alpha_{f} $,  $\beta$and $\gamma$.
+This means
+\begin{align}\label{eq:ga2-sr}
+\rho_{\infty} = 
+|\lambda_1| = 
+|\lambda_2| =|\lambda_3|   
+\end{align}
+
+In this case that means
+
+ \eqref{eq:ga2-beta-disc0}
+
+\begin{subequations}
+\begin{align}
+ \lambda_{1,2} %=&   \frac{4 \beta - 2 \gamma - 1}{4 \beta}  \\
+% =   \frac{\gamma^{2} + \gamma + \frac{1}{4} - 2 \gamma - 1}{\gamma^{2} + \gamma + \frac{1}{4}}\\
+ % =&   \frac{4\gamma^{2}   - 4 \gamma - 3}{4\gamma^{2} + 4\gamma + 1}\\
+ %%  =&1 -   \frac{2 \gamma + 1}{4 \beta}  \nn \\
+  %=&  1 -   \frac{2 \gamma + 1}{\gamma^{2} + \gamma + \frac{1}{4}}  \\
+%%%%  =&  1 -   4 \cdot \frac{2 \gamma + 1}{4\gamma^{2} + 4\gamma + 1}  \nn\\
+  %  =&  1 -   4 \frac{2 \gamma + 1}{(2 \gamma + 1)(2 \gamma + 1)}  \\
+        =&  1 -    \frac{4}{2 \gamma + 1}  \\
+ \lambda_3 =&         \frac{1- \alpha_{f} }{\alpha_{f}} 
+\end{align}
+\end{subequations}
+
+
+Furthermore \ref{eq:ga2-beta-disc0} \ref{eq:ga2-2nd-req}
+
+
+
+
+\begin{align}
+ \frac{4 \beta - 2 \gamma - 1}{4 \beta} =0
+\end{align}
+
+\begin{align}
+1 -  \frac{2 \gamma + 1}{4 \beta} =0
+\end{align}
+
+
+\begin{align}
+ \frac{2 \gamma + 1}{4 \beta} =1
+\end{align}
+
+\begin{align}
+2 \gamma + 1=4 \beta
+\end{align}
+
+\begin{align}
+ \beta = 
+\onehalf \gamma + \onequart
+\end{align}
+
+\begin{subequations}
+\begin{align}
+ |\lambda_{1,2}| =&   \frac{\sqrt{- 16 \beta + 4 \gamma^{2} + 4 \gamma + 1}}{4 \beta}\\
+ =&   \frac{\sqrt{- 16 \onehalf \gamma + \onequart + 4 \gamma^{2} + 4 \gamma + 1}}{4 \onehalf \gamma + \onequart}\\
+ =&  \frac{\sqrt{- 8 \gamma -4 + 4 \gamma^{2} + 4 \gamma + 1}}{2 \gamma + 1}\\
+ =&  \frac{\sqrt{ 4 \gamma^{2}  - 4 \gamma -3}}{2 \gamma + 1}\\
+ \lambda_3 =&         \frac{1- \alpha_{f} }{\alpha_{f}} 
+\end{align}
+\end{subequations}
+
+\begin{align}
+(2 \gamma + 1)^2 \rho^2 = 4 \gamma^{2}  - 4 \gamma -3\\
+(4 \gamma^2 + 4 \gamma + 1) \rho^2 = 4 \gamma^{2}  - 4 \gamma -3\\
+ 4(1-\rho^2) \gamma^{2}  -  4(1+\rho^2) \gamma -3-\rho^2  =0
+\end{align}
+
+\begin{align}
+\gamma 
+&= \frac{4(1+\rho^2) \pm \sqrt{16(1+\rho^2)^2  +16 (1-\rho^2)(3+\rho^2)  }}{8(1-\rho^2) }\\
+&= \frac{4(1+\rho^2) \pm 4 \sqrt{(1+\rho^2)^2  + (1-\rho^2)(3+\rho^2)  }}{8(1-\rho^2) }\\
+&= \frac{(1+\rho^2) \pm  \sqrt{(1+\rho^2)^2  + (1-\rho^2)(3+\rho^2)  }}{2(1-\rho^2) }
+\end{align}
+
+\newpage
+BLA2
+\begin{align}
+\beta   =\frac{1}{4} \gamma^{2} + \frac{1}{4} \gamma + \frac{1}{16} \label{eq:ga2-beta-disc0}% \\leq \infty
+\end{align}
+AND
+\begin{align}
+ \beta = 
+\onehalf \gamma + \onequart
+\end{align}
+THUS
+\begin{align}
+\onehalf \gamma + \onequart  =\frac{1}{4} \gamma^{2} + \frac{1}{4} \gamma + \frac{1}{16} \label{eq:ga2-beta-disc0}% \\leq \infty
+\end{align}
+\begin{align}
+2\gamma + 1  =  \gamma^{2} +  \gamma + \frac{1}{4} 
+\end{align}
+
+
+\begin{align}
+ 0=  \gamma^{2} -  \gamma - \frac{3}{4} =(\gamma - \frac{3}{2})(\gamma + \frac{1}{2})
+\end{align}
+
+\begin{align}
+\gamma &= \frac{3}{2} &\gamma &= -\frac{1}{2}
+\end{align}
+
+\begin{align}
+ \beta = 
+\onehalf  \frac{3}{2} + \onequart = 1
+\end{align}
+
+
+\begin{align}
+ 2 \beta = 
+ \gamma + \onehalf
+\end{align}
+\begin{align}
+ \gamma =
+ 2 \beta - \onehalf
+\end{align}
+
+\newpage
+\paragraph{Option 1: $ \lambda_{1,2} = \lambda_{3} = \rho $} 
+
+\begin{align}
+\alpha_f=&\frac{1}{1 - \rho} \\
+\gamma =& \onehalf \left ( \frac{3 +  \rho}{1 - \rho} \right ) 
+\end{align}
+
+Furthermore
+\begin{align}
+\beta   =& \frac{1}{4} \gamma^{2} + \frac{1}{4} \gamma + \frac{1}{16} \tag{\ref{eq:ga2-beta-disc0}}\\
+\alpha_m =&  \alpha_f   +\gamma - \onehalf \tag{\ref{eq:ga2-2nd-req}}
+\end{align}
+
+
+\begin{figure}[!htb]
+    \begin{center}
+        \input{python/ga2-op1.pgf}\\
+    \end{center}
+    \caption{$\lambda_1 = \lambda_2=-\rho_{\infty} $}
+\end{figure}
+
+
+
+\subsection{ALT 2!! Reparametrization}% of generalized-$\alpha$  time integrator for first-order problems}
+
+Equivalent to the first-order integration method it is common to specify a spectral radius for the limit  $\lim \lambda \Delta \rightarrow \infty$ 
+and compute $\alpha_{m}$, $\alpha_{f} $,  $\beta$and $\gamma$.
+This means
+\begin{align}\label{eq:ga2-sr}
+\rho_{\infty} = 
+|\lambda_1| = 
+|\lambda_2| =|\lambda_3|   
+\end{align}
+
+In this case that means
+
+ \eqref{eq:ga2-beta-disc0}
+
+\begin{subequations}
+\begin{align}
+ \lambda_{1,2} %=&   \frac{4 \beta - 2 \gamma - 1}{4 \beta}  \\
+% =   \frac{\gamma^{2} + \gamma + \frac{1}{4} - 2 \gamma - 1}{\gamma^{2} + \gamma + \frac{1}{4}}\\
+ % =&   \frac{4\gamma^{2}   - 4 \gamma - 3}{4\gamma^{2} + 4\gamma + 1}\\
+ %%  =&1 -   \frac{2 \gamma + 1}{4 \beta}  \nn \\
+  %=&  1 -   \frac{2 \gamma + 1}{\gamma^{2} + \gamma + \frac{1}{4}}  \\
+%%%%  =&  1 -   4 \cdot \frac{2 \gamma + 1}{4\gamma^{2} + 4\gamma + 1}  \nn\\
+  %  =&  1 -   4 \frac{2 \gamma + 1}{(2 \gamma + 1)(2 \gamma + 1)}  \\
+        =&  1 -    \frac{4}{2 \gamma + 1}  \\
+ \lambda_3 =&         \frac{1- \alpha_{f} }{\alpha_{f}} 
+\end{align}
+\end{subequations}
+
+\paragraph{Option 1: $ \lambda_{1,2} = \lambda_{3} = \rho $} 
+
+\begin{align}
+\alpha_f=&\frac{1}{1 - \rho} \\
+\gamma =& \onehalf \left ( \frac{3 +  \rho}{1 - \rho} \right ) 
+\end{align}
+
+Furthermore
+\begin{align}
+\beta   =& \frac{1}{4} \gamma^{2} + \frac{1}{4} \gamma + \frac{1}{16} \tag{\ref{eq:ga2-beta-disc0}}\\
+\alpha_m =&  \alpha_f   +\gamma - \onehalf \tag{\ref{eq:ga2-2nd-req}}
+\end{align}
+
+%\begin{figure}[!htb]
+%    \begin{center}
+%        \input{python/ga2-op1.pgf}\\
+%    \end{center}
+%    \caption{$\lambda_1 = \lambda_2=-\rho_{\infty} $}
+%\end{figure}
+
+\subsubsection{Option 2: $ \lambda_{1,2} = \rho $ and $\lambda_{3} = -\rho $}  
+
+\begin{align}
+\alpha_f=&\frac{1}{1 + \rho} \\
+\gamma =& \onehalf \left ( \frac{3 +  \rho}{1 - \rho} \right )
+\end{align}
+
+\eqref{eq:ga2-beta-disc0} \eqref{eq:ga2-2nd-req}
+
+
+%\begin{figure}[!htb]
+%    \begin{center}
+%        \input{python/ga2-op2.pgf}\\
+%    \end{center}
+%    \caption{$\lambda_1 = \lambda_2=-\rho_{\infty} $}
+%\end{figure}
+
+\subsubsection{Option 3: $ \lambda_{1,2} = -\rho $ and $\lambda_{3} = \rho $} 
+
+\begin{align}
+\alpha_f=&\frac{1}{1 - \rho} \\
+\gamma =& \onehalf \left ( \frac{3 -  \rho}{1 + \rho} \right )
+\end{align}
+
+%\begin{figure}[!htb]
+%    \begin{center}
+%        \input{python/ga2-op3.pgf}\\
+%    \end{center}
+%    \caption{$\lambda_1 = \lambda_2=-\rho_{\infty} $}
+%\end{figure}
+
+
+\subsubsection{Option 4: $ \lambda_{1,2} = \lambda_{3} = -\rho $} 
+
+\begin{align}
+\alpha_f=&\frac{1}{1 + \rho} \\
+\gamma =& \onehalf \left ( \frac{3 -  \rho}{1 + \rho} \right )\
+\end{align}
+
+%\begin{figure}[!htb]
+%    \begin{center}
+%        \input{python/ga2-op4.pgf}\\
+%    \end{center}
+%    \caption{$\lambda_1 = \lambda_2=-\rho_{\infty} $}
+%\end{figure}
+
+
+\begin{figure*}[t!]
+\subfloat[$\lambda_1 = \lambda_2 = \rho_{\infty}$.  \label{fig:ga2-op1}]
+{\input{python/ga2-op1-small.pgf}}
+\subfloat[ $ \lambda_1 = -\rho_{\infty} $ and $\lambda_2= \rho_{\infty} $. \label{fig:ga2-op2}]
+{\input{python/ga2-op2-small.pgf}}
+
+\subfloat[$ \lambda_1 = \rho_{\infty} $ and $\lambda_2= -\rho_{\infty} $ . \label{fig:ga2-op3}]
+{\input{python/ga2-op3-small.pgf}}
+\subfloat[$\lambda_1 = \lambda_2=-\rho_{\infty} $.  \label{fig:ga2-op4}]
+{\input{python/ga2-op4-small.pgf}}
+\caption{The algorithmic parameters for generalized-$\alpha$ for first order problems.}
+\end{figure*}
+
+
+
+
+\subsubsection{Compare}  
+
+\begin{subequations}
+\begin{align}
+\frac{1}{\Delta t }\frac{\partial v_{n+\alpha_f}}{\partial  a_{n+\alpha_m}} 
+=&\frac{\alpha_f }{\alpha_m}\gamma 
+\nn\\
+\frac{1}{\Delta t^2 }\frac{\partial d_{n+\alpha_f}}{\partial  a_{n+\alpha_m}} 
+=&\frac{\alpha_f }{\alpha_m} \beta   
+\end{align}
+\end{subequations}
+
+
+%\begin{figure*}[t!]
+%\subfloat[f  \label{fig:ga2-comp-a}]
+%{\input{python/ga2-comp-a-small.pgf}}
+%\subfloat[ f. \label{fig:ga2-comp-b}]
+%{\input{python/ga2-comp-b-small.pgf}}
+%\end{figure*}
+
+
+
+\begin{figure}[!htb]
+    \begin{center}
+        \input{python/ga2-comp-a.pgf}\\
+    \end{center}
+    \caption{Compare.}
+\end{figure}
+
+\begin{figure}[!htb]
+    \begin{center}
+        \input{python/ga2-comp-b.pgf}\\
+    \end{center}
+    \caption{Compare.}
+\end{figure}
+
+
+%-----------------------------------------------------------------------------------------------------------------------
+%  2nd order: as system of 1st order
+%-----------------------------------------------------------------------------------------------------------------------
+\section{First-order system of second-order problem}
+
+
+\begin{align}
+f(\ddot{d} ,\dot{d} ,d) =0
+\end{align}
+
+
+
+\begin{align}
+\bx=
+\left ( \begin{array}{c}
+d \\
+\dot{d}
+\end{array} \right )
+\qquad
+\dot{\bx}=
+\left ( \begin{array}{c}
+\dot{d} \\
+\ddot{d}
+\end{array} \right )
+\end{align}
+
+\begin{subequations}
+\begin{align}
+d =&  x_1 \\
+\dot{d}  =&  (1-\delta)  \dot{x}_1 +   \delta x_2\\
+\ddot{d} =& \dot{x}_2
+\end{align}
+\end{subequations}
+
+\begin{align}\label{eq:ga-sys}
+\B{f}(\dot{\bx} ,\bx) =
+\left ( \begin{array}{c}
+\dot{x}_1  -x_2\\
+f(\dot{x}_2, (1-\delta)  \dot{x}_1 +   \delta x_2,x_1)
+\end{array} \right ) =&%\B{0}
+\left ( \begin{array}{c}
+0 \\0
+\end{array} \right )
+\end{align}
+The generalized-$\alpha$ as stated in Jansen etal for this problem is
+\begin{subequations}
+\begin{align}
+%\dot{v}_{n+\alpha_m} =& \lambda d_{n+\alpha_f}  \\
+\B{0}=&\B{f}(\dot{\bx}_{n+\alpha_m} ,\bx_{n+\alpha_f}) \label{eq:ga-sys-solve-naive} \\
+\bx_{n+1}   =& \bx_n + \Delta t   \dot{\bx}_{n} + \Delta t  \gamma (\dot{\bx}_{n+1}-\dot{\bx}_{n}) \\
+\dot{\bx}_{n+\alpha_m}   =& \dot{\bx}_n +\alpha_m (\dot{\bx}_{n+1}-\dot{\bx}_{n}) \\
+\bx_{n+\alpha_f}   =& \bx_n +\alpha_f (\bx_{n+1}-\bx_{n}) 
+\end{align}
+\end{subequations}
+
+
+\begin{comment}
+Guess $\dot{\bx}_{n+1}$, perhaps $\dot{\bx}_{n+1} =\B{0}$ or  $\dot{\bx}_{n+1} =\dot{\bx}_{n}$ 
+\begin{subequations}
+\begin{align}
+\dot{\bx}_{n+\alpha_m}   =& \dot{\bx}_n +\alpha_m (\dot{\bx}_{n+1}-\dot{\bx}_{n}) \\
+\bx_{n+\alpha_f}   
+=& \bx_n +\alpha_f \Delta t (    \dot{\bx}_{n} +  \gamma (\dot{\bx}_{n+1}-\dot{\bx}_{n})) 
+\end{align}
+\end{subequations}
+Solver for $\Delta v_{n+\alpha_m}$
+\begin{align}
+%\dot{v}_{n+\alpha_m} + \Delta \dot{v}_{n+\alpha_m}
+%=& \lambda \left ( v_{n+\alpha_f} + \frac{\partial v_{n+\alpha_f}}{\partial  \dot{v}_{n+\alpha_m}}\Delta \dot{v}_{n+\alpha_m}\right ) \\
+\B{f} \left(
+\dot{\bx}_{n+\alpha_m} + \Delta \dot{\bx}_{n+\alpha_m}, 
+\bx_{n+\alpha_f} + \frac{\partial \bx_{n+\alpha_f}}{\partial  \dot{\bx}_{n+\alpha_m}}\Delta \dot{\bx}_{n+\alpha_m} 
+\right) = \B{0}
+\end{align}
+where
+\begin{subequations}
+\begin{align}
+\frac{\partial \dot{\bx}_{n+\alpha_f}}{\partial  \dot{\bx}_{n+\alpha_m}} =&
+\frac{\partial \dot{\bx}_{n+\alpha_f}}{\partial  \dot{\bx}_{n+1}} 
+\frac{\partial \dot{\bx}_{n+1}}{\partial  \dot{\bx}_{n+1}}
+\frac{\partial \dot{\bx}_{n+1}}{\partial  \dot{\bx}_{n+\alpha_m}}
+= \alpha_f \B{I}  \gamma  \Delta t \B{I} \alpha_m^{-1} \B{I}
+=\frac{ \alpha_f   \gamma  \Delta t }{\alpha_m}\B{I}
+\end{align}
+\end{subequations}
+Update
+\begin{subequations}
+\begin{align}
+\dot{\bx}_{n+1} =&
+\frac{1}{ \alpha_m} \dot{\bx}_{n+\alpha_m}   + \frac{\alpha_m -1}{\alpha_m} \dot{\bx}_n \\
+\bx_{n+1}   =& \bx_n + \Delta t   \dot{\bx}_{n} + \Delta t  \gamma (\dot{\bx}_{n+1}-\dot{\bx}_{n}) 
+\end{align}
+\end{subequations}
+\end{comment}
+
+
+
+\begin{remark}
+One of the equations in \eqref{eq:ga-sys-solve-naive} is,
+\begin{align}
+\dot{d}_{n+\alpha_m} =&v_{n+\alpha_f} 
+%\dot{d}_{n+\alpha_m} + \Delta \dot{d}_{n+\alpha_m} = 
+%v_{n+\alpha_f} + \frac{\partial v_{n+\alpha_f}}{\partial  \dot{d}_{n+\alpha_m}}\Delta \dot{d}_{n+\alpha_m} 
+\end{align}
+This has two note worthy consequences. 	
+First,  the choice of $\delta$ is immaterial. This is  easily seen by examing the second argument to $f$ in \eqref{eq:ga-sys}, viz.
+$
+(1-\delta)  \dot{d}_{n+\alpha_m} +  v_{n+\alpha_f} 
+$
+\end{remark}
+
+\subsection{Simplified system approach}
+
+\begin{comment}
+\begin{subequations}
+\begin{align}
+0=&
+f\left(
+\dot{v}_{n+\alpha_m}, 
+v_{n+\alpha_f} , 
+d_{n+\alpha_f}
+\right ) \\
+0=&\dot{d}_{n+\alpha_m}  -v_{n+\alpha_f} \\
+d_{n+1} =& d_n +\Delta t \dot{d}_n + \Delta t \gamma (\dot{d}_{n+1} - \dot{d}_{n})\\
+v_{n+1} =& v_n +\Delta t \dot{v}_n + \Delta t \gamma (\dot{v}_{n+1} - \dot{v}_{n})\\
+\dot{d}_{n+\alpha_m} =&\dot{d}_n +\alpha_m (\dot{d}_{n+1}-\dot{d}_{n}) \\
+\dot{v}_{n+\alpha_m} =&\dot{v}_n +\alpha_m (\dot{v}_{n+1}-\dot{v}_{n}) \\
+v_{n+\alpha_f} =&v_n +\alpha_f (v_{n+1}-v_{n}) \\
+d_{n+\alpha_f} =& d_n +\alpha_f (d_{n+1}-d_{n}) 
+\end{align}
+\end{subequations}
+\end{comment}
+
+\begin{comment}
+\begin{subequations}
+\begin{align}
+0=&\dot{d}_{n+\alpha_m}  -v_{n+\alpha_f} \\
+\dot{d}_{n+\alpha_m} =&\dot{d}_n +\alpha_m (\dot{d}_{n+1}-\dot{d}_{n}) 
+\end{align}
+\end{subequations}
+
+\begin{align}
+\frac{1}{\alpha_m} (\dot{d}_{n+\alpha_m} -\dot{d}_n)  = \dot{d}_{n+1}-\dot{d}_{n}
+\end{align}
+
+\begin{align}
+ \dot{d}_{n+1} =&\dot{d}_{n} + \frac{1}{\alpha_m} (\dot{d}_{n+\alpha_m} -\dot{d}_n)  \\
+                      =&\dot{d}_{n} + \frac{1}{\alpha_m} (v_{n+\alpha_f} -\dot{d}_n)  
+\end{align}
+\end{comment}
+
+BLA
+\begin{subequations}
+\begin{align}
+0=&
+f\left(
+\dot{v}_{n+\alpha_m}, 
+v_{n+\alpha_f} , 
+d_{n+\alpha_f}
+\right ) \\
+%0=&\dot{d}_{n+\alpha_m}  -v_{n+\alpha_f} \\
+%0 =&\dot{d}_n +\alpha_m (\dot{d}_{n+1}-\dot{d}_{n})  -v_{n+\alpha_f} \\
+%\alpha_m (\dot{d}_{n+1}-\dot{d}_{n})   =&v_{n+\alpha_f} -\dot{d}_n  \\
+%(\dot{d}_{n+1}-\dot{d}_{n})   =&\frac{1}{\alpha_m } (v_{n+\alpha_f} -\dot{d}_n)  \\
+\dot{d}_{n+1}   =&\dot{d}_{n} + \frac{1}{\alpha_m } (v_{n+\alpha_f} -\dot{d}_n)  \\
+d_{n+1} =& d_n +\Delta t \dot{d}_n + \Delta t \gamma (\dot{d}_{n+1} - \dot{d}_{n})\\
+v_{n+1} =& v_n +\Delta t \dot{v}_n + \Delta t \gamma (\dot{v}_{n+1} - \dot{v}_{n})\\
+%\dot{d}_{n+\alpha_m} =&\dot{d}_n +\alpha_m (\dot{d}_{n+1}-\dot{d}_{n}) \\
+\dot{v}_{n+\alpha_m} =&\dot{v}_n +\alpha_m (\dot{v}_{n+1}-\dot{v}_{n}) \\
+v_{n+\alpha_f} =&v_n +\alpha_f (v_{n+1}-v_{n}) \\
+d_{n+\alpha_f} =& d_n +\alpha_f (d_{n+1}-d_{n}) 
+\end{align}
+\end{subequations}
+
+
+
+
+
+
+
+\subsection{Algorithmic presentation}
+
+
+The following \ref{alg2-mod:steps-}-step algorithm or
+\ref{alg2-mod:steps+}-step algorithm
+ gives the steps to go from a know solution, $d_n$, $v_n$ and $\dot{v}_n$ ,  to the unknown solution on the next time step,
+$d_{n+1}$, $v_{n+1}$ and $\dot{v}_{n+1}$. 
+
+\begin{enumerate}
+\item Guess $\dot{v}_{n+1}$, perhaps $\dot{v}_{n+1} =0$ or  $\dot{v}_{n+1} =\dot{v}_{n} $
+\item Compute the associated solution,
+\begin{subequations}
+\begin{align}
+v_{n+1} =& v_n +\Delta t \dot{v}_n + \Delta t \gamma (\dot{v}_{n+1} - \dot{v}_{n})
+\\
+\dot{d}_{n+1}   =&\dot{d}_{n} + \frac{1}{\alpha_m } (v_n -\dot{d}_n +\alpha_f (v_{n+1}-v_{n}) )  \\
+%\dot{d}_{n+1}   =&(1- \frac{1}{\alpha_m } )\dot{d}_{n} + \frac{1}{\alpha_m } (v_n +\alpha_f (v_{n+1}-v_{n})  ) \\s
+d_{n+1} =& d_n +\Delta t \dot{d}_n + \Delta t \gamma (\dot{d}_{n+1} - \dot{d}_{n})
+\end{align}
+\end{subequations}
+\item Compute the initial intermediate values,
+
+\begin{subequations}
+\begin{align}
+\dot{v}_{n+\alpha_m} =&\dot{v}_n +\alpha_m (\dot{v}_{n+1}-\dot{v}_{n}) \\
+v_{n+\alpha_f} =&v_n +\alpha_f (v_{n+1}-v_{n}) \\
+d_{n+\alpha_f} =& d_n +\alpha_f (d_{n+1}-d_{n}) 
+\end{align}
+\end{subequations}
+
+
+\item\label{alg2-mod:solve} Solve for  the update $\Delta \dot{v}_{n+\alpha_m}$
+\begin{align}
+f\left(
+\hat{\dot{v}}_{n+\alpha_m}+\Delta \dot{v}_{n+\alpha_m}, 
+\hat{v}_{n+\alpha_f} +\frac{\partial v_{n+\alpha_f} }{\partial  \dot{v}_{n+\alpha_m}} \Delta \dot{v}_{n+\alpha_m}, 
+\hat{d}_{n+\alpha_f}+\frac{\partial d_{n+\alpha_f}}{\partial  \dot{v}_{n+\alpha_m}} \Delta \dot{v}_{n+\alpha_m}
+\right ) = 0
+\end{align}
+where
+\begin{subequations}
+\begin{align}
+\frac{\partial v_{n+\alpha_f} }{\partial  \dot{v}_{n+\alpha_m}} =& 
+\frac{\partial v_{n+\alpha_f} }{\partial  v_{n+1}}
+\frac{\partial v_{n+1} }{\partial  \dot{v}_{n+1}}
+\frac{\partial  \dot{v}_{n+1}}{\partial  \dot{v}_{n+\alpha_m}} =\alpha_f \cdot  \Delta t  \gamma \cdot  \alpha_m^{-1}
+ =\frac{\alpha_f }{ \alpha_m}\gamma \Delta t\\
+%
+\frac{\partial d_{n+\alpha_f}}{\partial  \dot{v}_{n+\alpha_m}} =&
+%
+%\frac{\partial d_{n+\alpha_f}}{\partial d_{n+1}}
+%\frac{\partial d_{n+1}}{\partial \dot{d}_{n+1}}
+%\frac{\partial \dot{d}_{n+1}}{\partial \dot{d}_{n+\alpha_m}}
+%\frac{\partial \dot{d}_{n+\alpha_m}}{\partial v_{n+\alpha_f}}
+%\frac{\partial v_{n+\alpha_f}}{\partial v_{n+1} }
+%\frac{\partial v_{n+1} }{\partial  \dot{v}_{n+1}}
+%\frac{\partial  \dot{v}_{n+1}}{\partial  \dot{v}_{n+\alpha_m}} \\
+%\\=&
+\frac{\partial d_{n+\alpha_f}}{\partial \dot{d}_{n+\alpha_m}}
+\frac{\partial \dot{d}_{n+\alpha_m}}{\partial v_{n+\alpha_f}}
+\frac{\partial v_{n+\alpha_f}}{\partial  \dot{v}_{n+\alpha_m}} 
+%\\=&
+%\alpha_f \cdot
+%\Delta t  \gamma \cdot 
+ %\alpha_m^{-1} \cdot 
+%
+%1 \cdot 
+%
+%\alpha_f \cdot
+%\Delta t  \gamma \cdot 
+ %\alpha_m^{-1} 
+ =
+\frac{\alpha_f }{ \alpha_m}\gamma \Delta t \cdot 
+1\cdot 
+\frac{\alpha_f }{ \alpha_m}\gamma \Delta t
+ =\frac{\alpha_f^2 }{ \alpha_m^2}\gamma^2 \Delta t^2
+\end{align}
+\end{subequations}
+
+\item Update the new solution as follows,
+\begin{subequations}
+\begin{align}
+\dot{v}_{n+1} =&\frac{1}{ \alpha_m} (\hat{\dot{v}}_{n+\alpha_m} +\Delta \dot{v}_{n+\alpha_m} )  + \frac{\alpha_m -1}{\alpha_m} \dot{v}_n \\
+v_{n+1} =& v_n +\Delta t \dot{v}_n + \Delta t \gamma (\dot{v}_{n+1} - \dot{v}_{n})\label{eq:sys-up-v}\\
+\dot{d}_{n+1}   =&\dot{d}_{n} + \frac{1}{\alpha_m } (v_n -\dot{d}_n +\alpha_f (v_{n+1}-v_{n}) )  \label{eq:sys-up-dd}\\
+%\dot{d}_{n+1}   =&(1- \frac{1}{\alpha_m } )\dot{d}_{n} + \frac{1}{\alpha_m } (v_n +\alpha_f (v_{n+1}-v_{n})  ) \\s
+d_{n+1} =& d_n +\Delta t \dot{d}_n + \Delta t \gamma (\dot{d}_{n+1} - \dot{d}_{n})
+\end{align}
+\end{subequations}
+
+\label{alg2-mod:steps-}
+\item Optional: Modify the time step
+\begin{align}
+ \Delta t 
+ =??
+\end{align}
+\label{alg2-mod:steps+}
+\end{enumerate}
+
+\begin{remark}
+Check
+
+\begin{align}
+\dot{d}_{n+1} 
+=& \dot{d}_{n} +\ddot{d}_{n + \alpha_m}\Delta t + \bigO(\Delta t^2)\nn\\
+=& \dot{d}_{n} +\dot{v}_{n + \alpha_f}\Delta t+\bigO(\Delta t^2)\nn\\
+=& \dot{d}_{n} +(\dot{v}_{n} +\bigO(\Delta t))\Delta t  +\bigO(\Delta t^2)\nn\\
+=& \dot{d}_{n} +\dot{v}_{n}\Delta t  +\bigO(\Delta t^2)
+\end{align}
+
+
+
+Compare 
+
+\begin{align}
+\eps_{n+1} =\dot{d}_{n+1}-v_{n+1}
+ = &\frac{1}{ \alpha_m} \dot{d}_{n+\alpha_m}   + \frac{\alpha_m -1}{\alpha_m} \dot{d}_n -v_n -  \Delta t  ((1-\gamma) \dot{v}_{n} +  \gamma \dot{v}_{n+1})  \nn\\
+ =& (\dot{d}_n -v_n) + \frac{1}{ \alpha_m} (\dot{d}_{n+\alpha_m}   -   \dot{d}_n) -  \Delta t  ((1-\gamma) \dot{v}_{n} +  \gamma \dot{v}_{n+1}) \nn\\
+  =&  \eps_{n} +  (\dot{d}_{n+1}   -   \dot{d}_n) -  \Delta t  ((1-\gamma) \dot{v}_{n} +  \gamma \dot{v}_{n+1})\nn \\
+  =&\eps_{n} +  (\dot{d}_{n} +\dot{v}_{n}\Delta t  +\bigO(\Delta t^2)) -   \dot{d}_n)  
+   %x\\&\qquad\qquad \qquad\qquad\qquad\qquad
+  -  \Delta t  ((1-\gamma) \dot{v}_{n} +  \gamma (\dot{v}_{n}+\bigO(\Delta t)))\nn \\ 
+  =&\eps_{n} +\dot{v}_{n}\Delta t+ \bigO(\Delta t^2)  -     \dot{v}_{n} \Delta t +   \bigO(\Delta t^2)\nn \\ 
+  =&\eps_{n} +   \bigO(\Delta t^2)
+\end{align}
+
+\end{remark}
+
+
+\begin{comment}
+\newpage
+\subsection{System of equations presentation}% sys}
+\begin{align}
+f(a,v ,d) = a +2 \xi \omega v +\omega^2d =0
+\end{align}
+
+
+\begin{subequations}
+\begin{align}
+0=&
+\dot{v}_n +\alpha_m (\dot{v}_{n+1}-\dot{v}_{n}) +
++2 \xi \omega(v_n +\alpha_f (v_{n+1}-v_{n}))
+ +\omega^2(d_n +\alpha_f (d_{n+1}-d_{n})) 
+ \\
+\dot{d}_{n+1}   =&\dot{d}_{n} + \frac{1}{\alpha_m } (v_n +\alpha_f (v_{n+1}-v_{n}) -\dot{d}_n)  \\
+v_{n+1} =& v_n +\Delta t \dot{v}_n + \Delta t \gamma (\dot{v}_{n+1} - \dot{v}_{n})\\
+d_{n+1} =& d_n +\Delta t \dot{d}_n + \Delta t \gamma (\dot{d}_{n+1} - \dot{d}_{n})
+\end{align}
+\end{subequations}
+
+
+\begin{align}
+\left ( \begin{array}{cccc}
+\alpha_m& 0& 2 \alpha_f  \gamma \omega \xi \Delta t&   \alpha_f\omega^2 \Delta t^2\\
+0&1&0&- \frac{\alpha_f}{\alpha_m} \\
+-\gamma&0&1&0\\
+0&-\gamma&0&1\\
+\end{array} \right )
+\left ( \begin{array}{c}
+\Delta t^2 \dot{v}_{n+1}\\
+\Delta t \dot{d}_{n+1}\\
+\Delta t v_{n+1}\\
+d_{n+1}
+\end{array} \right )
+= \qquad\qquad\qquad \qquad\qquad\qquad\qquad\qquad \nn \\
+\left ( \begin{array}{cccc}
+\alpha_m-1  &0&2 \xi \omega\Delta t (\alpha_f-1 )& \omega^2 \Delta t^2(\alpha_f-1 ) \\
+0&1- \frac{1}{\alpha_m}& \frac{1}{\alpha_m}(1 - \alpha_f )& 0\\
+1-\gamma&0&1&0\\
+0&1-\gamma&0&1\\
+\end{array} \right )
+\left ( \begin{array}{c}
+\Delta t^2 \dot{v}_{n}\\
+\Delta t \dot{d}_{n}\\
+\Delta t v_{n}\\
+d_{n}
+\end{array} \right )
+\end{align}
+
+\begin{align}
+\left ( \begin{array}{c}
+\Delta t^2 \dot{v}_{n+1}\\
+\Delta t \dot{d}_{n+1}\\
+\Delta t v_{n+1}\\
+d_{n+1}
+\end{array} \right )
+=
+C 
+\left ( \begin{array}{c}
+\Delta t^2 \dot{v}_{n}\\
+\Delta t \dot{d}_{n}\\
+\Delta t v_{n}\\
+d_{n}
+\end{array} \right )
+\end{align}
+where
+
+\begin{small}
+\begin{align}
+C =&\frac{1}{\delta}
+\left ( \begin{array}{cccc}
+0 &0&2 & 0 \\
+0&0&0& 0\\
+1-\gamma&0&1&0\\
+0&1-\gamma&0&1\\
+\end{array} \right )
+\end{align}
+\end{small}
+
+\subsection{Stability requirements}% of sys}
+\subsection{Second-order accuracy}% sys}
+\subsection{Reparametrization}% sys}
+\subsubsection{Option 1: $ \lambda_{1,2} = \lambda_{3} = \rho $} 
+\subsubsection{Option 2: $ \lambda_{1,2} = \rho $ and $\lambda_{3} = -\rho $} 
+\subsubsection{Option 3: $ \lambda_{1,2} = -\rho $ and $\lambda_{3} = \rho $}  
+\subsubsection{Option 4: $ \lambda_{1,2} = \lambda_{3} = -\rho $} 
+\end{comment}
+
+\newpage
+\section{First-order system of second-order problem}
+
+FORCE $\dot{d}_{n} = v_n$
+
+\subsection{Simplified system approach}
+
+
+BLA
+\begin{subequations}
+\begin{align}
+0=&
+f\left(
+\dot{v}_{n+\alpha_m}, 
+v_{n+\alpha_f} , 
+d_{n+\alpha_f}
+\right ) \\
+\dot{d}_{n+1}   =&\dot{d}_{n} + \frac{1}{\alpha_m } (v_{n+\alpha_f} -\dot{d}_n)  \\
+d_{n+1} =& d_n +\Delta t \dot{d}_n + \Delta t \gamma (\dot{d}_{n+1} - \dot{d}_{n})\\
+v_{n+1} =& v_n +\Delta t \dot{v}_n + \Delta t \gamma (\dot{v}_{n+1} - \dot{v}_{n})\\
+\dot{v}_{n+\alpha_m} =&\dot{v}_n +\alpha_m (\dot{v}_{n+1}-\dot{v}_{n}) \\
+v_{n+\alpha_f} =&v_n +\alpha_f (v_{n+1}-v_{n}) \\
+d_{n+\alpha_f} =& d_n +\alpha_f (d_{n+1}-d_{n}) 
+\end{align}
+\end{subequations}
+
+
+Elimanate $\dot{d}$
+\begin{align}
+d_{n+1} =& d_n +\Delta t \dot{d}_n + \Delta t \gamma (\dot{d}_{n+1} - \dot{d}_{n})\\
+\frac{d_{n+1} - d_n}{\Delta t} =& (1-\gamma) \dot{d}_n +  \gamma \dot{d}_{n+1} \\
+ \dot{d}_{n+1}  =& \frac{d_{n+1} - d_n}{   \gamma\Delta t} +\frac{\gamma - 1}{\gamma} \dot{d}_n
+\end{align}
+
+
+
+
+\begin{align}
+\dot{d}_{n+1}   =&\dot{d}_{n} + \frac{1}{\alpha_m } (v_{n+\alpha_f} -\dot{d}_n)  \\
+ \dot{d}_{n+1}  =& \frac{d_{n+1} - d_n}{   \gamma\Delta t} +\frac{\gamma - 1}{\gamma} \dot{d}_n
+\end{align}
+
+
+\begin{align}
+v_{n+1}   =&v_{n} + \frac{1}{\alpha_m } (v_{n+\alpha_f} -v_n)  \\
+v_{n+1}  =& \frac{d_{n+1} - d_n}{   \gamma\Delta t} +\frac{\gamma - 1}{\gamma}v_n
+\end{align}
+
+\begin{subequations}
+\begin{align}
+0=&
+f\left(
+\dot{v}_{n+\alpha_m}, 
+v_{n+\alpha_f} , 
+d_{n+\alpha_f}
+\right ) \\
+v_{n+1} =& v_n +\Delta t \dot{v}_n + \Delta t \gamma (\dot{v}_{n+1} - \dot{v}_{n})\\
+d_{n+1} =& d_n +\Delta t v_n + \Delta t \gamma (v_{n+1} - v_{n})\\
+\dot{v}_{n+\alpha_m} =&\dot{v}_n +\alpha_m (\dot{v}_{n+1}-\dot{v}_{n}) \\
+v_{n+\alpha_v} =&v_n +\alpha_v (v_{n+1}-v_{n}) \\
+d_{n+\alpha_f} =& d_n +\alpha_f (d_{n+1}-d_{n}) 
+\end{align}
+\end{subequations}
+
+
+
+\subsection{Algorithmic presentation}% sys}
+\subsection{System of equations presentation}% sys}
+
+
+\begin{subequations}
+\begin{align}
+%0=&f\left(
+%\dot{v}_n +\alpha_m (\dot{v}_{n+1}-\dot{v}_{n}),
+%v_n +\alpha_f (v_{n+1}-v_{n}),
+ %d_n +\alpha_f (d_{n+1}-d_{n}) 
+%\right ) \\
+0=&
+a_n +\alpha_m (a_{n+1}-a_{n})
++2\omega \xi (v_n +\alpha_v (v_{n+1}-v_{n}))
++\omega^2 (d_n +\alpha_f (d_{n+1}-d_{n})) \\
+v_{n+1} =& v_n +\Delta t a_n + \Delta t \gamma (a_{n+1} - a_{n})\\
+d_{n+1} =& d_n +\Delta t v_n + \Delta t \gamma (v_{n+1} - v_{n})
+\end{align}
+\end{subequations}
+
+
+
+\begin{align}
+\left ( \begin{array}{ccc}
+\alpha_m & 2 \alpha_v  \omega \xi \Delta t & \alpha_f \omega^2 \Delta t^2\\
+-\gamma&1&0\\
+0&-\gamma&1\
+\end{array} \right )
+\left ( \begin{array}{c}
+\Delta t^2 a_{n+1}\\
+\Delta t v_{n+1}\\
+d_{n+1} 
+\end{array} \right )
+= \qquad\qquad\qquad \qquad\qquad\qquad\qquad\qquad \nn \\
+\left ( \begin{array}{ccc}
+(\alpha_m-1) & 2 (\alpha_v-1)  \omega \xi \Delta t & \alpha_f -1)\omega^2 \Delta t^2\\
+1-\gamma&1& 0 \\
+0&1-\gamma&1\\
+\end{array} \right )
+\left ( \begin{array}{c}
+\Delta t^2 a_{n}\\
+\Delta t v_{n}\\
+d_{n} 
+\end{array} \right )
+\end{align}
+\subsection{Stability requirements}% of sys}
+\subsection{Second-order accuracy}% sys}
+
+
+\ref{sec:ga1-2ndorder}
+
+\begin{align}
+p_C(\lambda) = %\det(\lambda I - A) = 
+\lambda^3 - \tr(C)\lambda^2 + \frac{1}{2} \left[ (\tr(C))^2 - \tr(C^2) \right] \lambda - \det(C)
+\end{align}
+
+\begin{align}
+d^{n+1} - \tr(C)d^{n}  + \frac{1}{2} \left[ (\tr(C))^2 - \tr(C^2) \right] d^{n-1} - \det(C) d^{n-2} =0
+\end{align}
+
+
+\begin{comment}
+\begin{subequations}
+\begin{align}
+\tr(C) &=\frac{
+ \left( \alpha_{f} (\beta-  \gamma  - \onehalf) +  \beta \right)  \omega^{2}  \Delta t^{2} 
++ 2\left( \alpha_{f} (\gamma - 1) +  \gamma \right) \omega \xi \Delta t 
++ 1  + \alpha_{m}}
+{\alpha_{f} \beta \Delta t^{2} \omega^{2} + 2 \alpha_{f} \Delta t \gamma \omega \xi +  \alpha_{m}}
+\\
+\left[ (\tr(C))^2 - \tr(C^2) \right] &= 
+ \frac{\left(2 \alpha_{f} ( 1 -  \beta)  + 4 \beta- 2 \gamma  -  1\right)\omega^{2} \Delta t^{2}
++  4\left( \gamma (2-  \alpha_{f})  - 1 \right)\omega \xi   \Delta t
++ 4- 2 \alpha_{m} }
+{\alpha_{f} \beta \Delta t^{2} \omega^{2} + 2 \alpha_{f} \Delta t \gamma \omega \xi +  \alpha_{m}}
+\\
+\det(C) &=  \frac{(\alpha_{f}-1) (\gamma - \beta - \onehalf)  \omega^{2}  \Delta t^{2} 
++ 2  (\alpha_{f}-1) (1-\gamma)  \omega \xi   \Delta t
++ 1-  \alpha_{m} }
+{\alpha_{f} \beta \Delta t^{2} \omega^{2} + 2 \alpha_{f} \Delta t \gamma \omega \xi +  \alpha_{m}}
+\end{align}
+\end{subequations}
+\end{comment}
+
+\begin{subequations}
+\begin{align}
+d^{n+1}  =& y_0 e^{\lambda t^{n+1}} = y^{n} e^{\lambda \Delta t } = y^{n} (1 + \lambda \Delta t  + \onehalf \lambda^2 \Delta t^2  + \frac{1}{6}\lambda^3 \Delta t^3  + \bigO(\Delta t^4))\\
+d^{n}   =& y_0 e^{\lambda t^n}\\
+d^{n-1}   =& y_0 e^{\lambda t^{n-1}}= y^{n} e^{-\lambda \Delta t }  =y^{n} (1 - \lambda \Delta t  + \onehalf \lambda^2 \Delta t^2 - \frac{1}{6}\lambda^3 \Delta t^3  + \bigO(\Delta t^4)) \\
+d^{n-2}   =& y_0 e^{\lambda t^{n-1}}= y^{n} e^{-\lambda \Delta t }  =y^{n} (1 - 2 \lambda \Delta t  + 2 \lambda^2 \Delta t^2 - \frac{8}{6}\lambda^3 \Delta t^3  + \bigO(\Delta t^4))
+\end{align}
+\end{subequations}
+
+
+\begin{align}
+\tau = \frac{\alpha_m^2(\lambda^3\Delta t^3( \alpha_f - \alpha_m +\gamma - \onehalf)i+  \bigO(\Delta t^4))}
+{(\alpha_{f} \beta \Delta t^{2} \omega^{2} + 2 \alpha_{f} \Delta t \gamma \omega \xi +  \alpha_{m})^3}
+\end{align}
+
+
+
+\begin{align}
+\alpha_m =  \alpha_f   +\gamma - \onehalf
+\end{align}
+
+\ref{sec:ga1-2ndorder}
+
+\begin{align}
+p_C(\lambda) = %\det(\lambda I - A) = 
+\lambda^3 - \tr(C)\lambda^2 + \frac{1}{2} \left[ (\tr(C))^2 - \tr(C^2) \right] \lambda - \det(C)
+\end{align}
+
+\begin{align}
+d^{n+1} - \tr(C)d^{n}  + \frac{1}{2} \left[ (\tr(C))^2 - \tr(C^2) \right] d^{n-1} - \det(C) d^{n-2} =0
+\end{align}
+
+\begin{align}
+\lambda = - \xi + \sqrt{\xi^2 - \omega^2}
+\end{align}
+\begin{subequations}
+\begin{align}
+d^{n+1}  =& y_0 e^{\lambda t^{n+1}} = y^{n} e^{\lambda \Delta t } = y^{n} (1 + \lambda \Delta t  + \onehalf \lambda^2 \Delta t^2  + \frac{1}{6}\lambda^3 \Delta t^3  + \bigO(\Delta t^4))\\
+d^{n}   =& y_0 e^{\lambda t^n}\\
+d^{n-1}   =& y_0 e^{\lambda t^{n-1}}= y^{n} e^{-\lambda \Delta t }  =y^{n} (1 - \lambda \Delta t  + \onehalf \lambda^2 \Delta t^2 - \frac{1}{6}\lambda^3 \Delta t^3  + \bigO(\Delta t^4)) \\
+d^{n-2}   =& y_0 e^{\lambda t^{n-1}}= y^{n} e^{-\lambda \Delta t }  =y^{n} (1 - 2 \lambda \Delta t  + 2 \lambda^2 \Delta t^2 - \frac{8}{6}\lambda^3 \Delta t^3  + \bigO(\Delta t^4))
+\end{align}
+\end{subequations}
+
+Pure convection
+\begin{align}
+\tau = \frac{\alpha_m^2\Delta t^3\omega^{3}( \alpha_f - \alpha_m +2\gamma - 1)i+  \bigO(\Delta t^4))}
+{(\alpha_{f} \gamma^2 \Delta t^{2} \omega^{2} +  \alpha_{m})^3}
+\end{align}
+
+\begin{align}
+\alpha_m =  \alpha_f   +2 \gamma - 1
+\end{align}
+
+Pure diffusion
+\begin{align}
+\tau = \frac{4\alpha_m^2\Delta t^3\xi \omega^{3}( \alpha_v - \alpha_m +\gamma - \onehalf)+  \bigO(\Delta t^4))}
+{(2 \alpha_{v} \gamma \Delta t \xi \omega +  \alpha_{m})^3}
+\end{align}
+
+\begin{align}
+\alpha_m =  \alpha_v   + \gamma - \onehalf
+\end{align}
+\begin{align}
+ \alpha_v   =\alpha_f   +\gamma - \onehalf
+\end{align}
+
+
+\subsection{Reparametrization}% sys}
+Second order
+\begin{align}
+\alpha_m =&  \alpha_f   +2 \gamma - 1\\
+ \alpha_v  =&\alpha_f   +\gamma - \onehalf
+\end{align}
+
+\subsubsection{Option 1: $ \lambda_{1,2} = \lambda_{3} = \rho $} 
+\subsubsection{Option 2: $ \lambda_{1,2} = \rho $ and $\lambda_{3} = -\rho $} 
+\subsubsection{Option 3: $ \lambda_{1,2} = -\rho $ and $\lambda_{3} = \rho $}  
+\subsubsection{Option 4: $ \lambda_{1,2} = \lambda_{3} = -\rho $} 
+
+
+\section{Comparison: Analysis}
+
+
+\section{Comparison: Verification}
+
+\section{Conclusion}
+
+%=============================================
+\section*{Acknowledgements}
+
+The author gratefully acknowledges  support from Delft University of Technology.
+
+%=============================================
+\bibliographystyle{unsrt}
+\bibliography{references}
+
+%=============================================
+
+\begin{comment}
+\appendix{amplification matrix}
+\begin{landscape}
+\tiny
+\begin{align}
+\frac{1}{\alpha_{f} \beta \Delta t^{2} \omega^2 + 2 \alpha_{f}  \Delta t \gamma  \xi \omega + \alpha_{m}} 
+\left[\begin{matrix}
+2 \alpha_{f} \Delta t \gamma \omega \xi + \alpha_{m} - \beta \Delta t^{2} \omega^{2} \left(\alpha_{f} - 1\right) &
+ - 4 \alpha_{f} \beta \Delta t \omega \xi + 2 \alpha_{f}  \Delta t \gamma \omega \xi + \alpha_{m} + 2 \beta \Delta t \omega \xi &
+  - 2.0 \alpha_{f} \beta \Delta t \omega \xi + 1.0 \alpha_{f} \Delta t \gamma \omega \xi - 2.0 \alpha_{m} \beta + 0.5 \alpha_{m} + 1.0 \beta\\
+ %% 
+ \Delta t^{2} \gamma \omega^{2} \cdot \left(1 - 2 \alpha_{f}\right) & 
+ \alpha_{f} \beta \Delta t^{2} \omega^{2} - \alpha_{f} \Delta t^{2} \gamma \omega^{2} + \alpha_{m} - 2 \Delta t \gamma \omega \xi \left(\alpha_{f} - 1\right) & 
+ \alpha_{f} \beta \Delta t^{2} \omega^{2} - 0.5 \alpha_{f} \Delta t^{2} \gamma \omega^{2} - 2 \alpha_{m} \gamma + \alpha_{m} + \gamma\\
+ %%
+ \Delta t^{2} \omega^{2} \cdot \left(1 - 2 \alpha_{f}\right) & 
+ \Delta t \omega \left(- \alpha_{f} \Delta t \omega - 4 \alpha_{f} \xi + 2 \xi\right) & 
+ \alpha_{f} \Delta t^{2} \omega^{2} \left(\beta - 0.5\right) + 2 \alpha_{f} \Delta t \omega \xi \left(\gamma - 1\right) - \alpha_{m} + 1
+ \end{matrix}\right]
+\end{align}
+\end{landscape}
+\end{comment}
+\end{document} 
+
+
+

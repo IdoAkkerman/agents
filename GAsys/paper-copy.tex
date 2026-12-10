@@ -1,0 +1,1128 @@
+%\documentclass[twocolumn,10pt]{article}
+%\documentclass[11pt]{article}
+\documentclass[3p]{elsarticle}
+
+%\usepackage[bottom]{footmisc}
+
+\usepackage{setspace}
+\doublespacing
+
+%\usepackage{lineno}
+%\linenumbers
+
+\usepackage{amsmath,amsfonts,amssymb,amsbsy,amscd}
+\usepackage{graphicx}
+\usepackage{mathrsfs,array}
+\usepackage{verbatim} 
+\usepackage{subfig}
+
+\usepackage[section,subsection,subsubsection]{extraplaceins}
+%%\usepackage[section,subsection,subsubsection]{placeins}
+
+%\usepackage[sort&compress,numbers,square]{natbib}
+
+%\usepackage{amsthm}
+%\newtheorem{theorem}{Theorem}
+%\newtheorem{definition}{Definition}
+
+%\usepackage[]{algorithm2e}
+
+%\newtheorem{thm}{Theorem}
+%\newtheorem{lem}[thm]{Lemma}
+%\newdefinition{rmk}{Remark}
+%\newproof{pf}{Proof}
+%\newproof{pot}{Proof of Theorem \ref{thm2}}
+
+%\widowpenalty=10000
+%\clubpenalty=10000
+
+% Our own definitions
+\input{declarations}
+
+%=============================================
+\begin{document}
+
+\begin{frontmatter}
+
+\title{Monotone level-sets on arbitrary meshes without redistancing}
+
+\author{Ido Akkerman}
+%\\  \it\small  Assistant Professor}
+\address{ Mechanical, Maritime and Materials Engineering Department  \\ 
+ Delft University of Technology}
+\date{\today}
+
+\begin{abstract}
+
+In \cite{AkBaBeFaKe12,Akkerman2012}
+\end{abstract}
+
+\begin{keyword}
+level-set \sep arbitrary meshes \sep smooth Heaviside \sep  implicit redistancing
+\end{keyword}
+
+\end{frontmatter}
+
+%=============================================
+\section{Introduction}
+\label{sec:intro}
+%=============================================
+
+
+%=============================================
+\section{Review}
+\label{sec:review}
+%=============================================
+
+\subsection{Generalized $\alpha$  time integrator for first-order problems}
+As stated in Jansen etal
+\begin{align}
+%\dot{v}_{n+\alpha_m} =& \lambda d_{n+\alpha_f}  \\
+0=&f(v_{n+\alpha_m} ,d_{n+\alpha_f}) \\
+d_{n+1}   =& d_n + \Delta t   v_{n} + \Delta t  \gamma (v_{n+1}-v_{n}) \\
+v_{n+\alpha_m}   =& v_n +\alpha_m (v_{n+1}-v_{n}) \\
+d_{n+\alpha_f}   =& d_n +\alpha_f (d_{n+1}-d_{n}) 
+\end{align}
+
+
+Guess $v_{n+1}$, perhaps $v_{n+1} =0$ or  $v_{n+1} =v_{n}$ 
+\begin{align}
+%v_{n+1}   =& v_n + \Delta t   \dot{v}_{n} + \Delta t  \gamma (\dot{v}_{n+1}-\dot{v}_{n}) \\
+v_{n+\alpha_m}   =& v_n +\alpha_m (v_{n+1}-v_{n}) \\
+d_{n+\alpha_f}   
+%=& v_n +\alpha_f (v_n + \Delta t   \dot{v}_{n} + \Delta t  \gamma (\dot{v}_{n+1}-\dot{v}_{n}) -v_{n}) \\
+=& d_n +\alpha_f \Delta t (    v_{n} +  \gamma (v_{n+1}-v_{n})) 
+\end{align}
+Solver for $\Delta v_{n+\alpha_m}$
+\begin{align}
+%\dot{v}_{n+\alpha_m} + \Delta \dot{v}_{n+\alpha_m}
+%=& \lambda \left ( v_{n+\alpha_f} + \frac{\partial v_{n+\alpha_f}}{\partial  \dot{v}_{n+\alpha_m}}\Delta \dot{v}_{n+\alpha_m}\right ) \\
+f \left(
+v_{n+\alpha_m} + \Delta v_{n+\alpha_m}, 
+d_{n+\alpha_f} + \frac{\partial d_{n+\alpha_f}}{\partial  v_{n+\alpha_m}}\Delta v_{n+\alpha_m} 
+\right) = 0
+\end{align}
+where
+\begin{align}
+\frac{\partial d_{n+\alpha_f}}{\partial  v_{n+\alpha_m}} =&
+\frac{\partial d_{n+\alpha_f}}{\partial  d_{n+1}} 
+\frac{\partial d_{n+1}}{\partial  v_{n+1}}
+\frac{\partial v_{n+1}}{\partial  v_{n+\alpha_m}}
+= \alpha_f   \gamma  \Delta t \alpha_m^{-1}
+=\frac{ \alpha_f   \gamma  \Delta t }{\alpha_m}
+\end{align}
+Update
+\begin{align}
+v_{n+1} =&
+\frac{1}{ \alpha_m} v_{n+\alpha_m}   + \frac{\alpha_m -1}{\alpha_m} v_n \\
+d_{n+1}   =& d_n + \Delta t   v_{n} + \Delta t  \gamma (v_{n+1}-v_{n}) 
+\end{align}
+
+\subsection{Generalized $\alpha$  time integrator for second-order problems}
+Chung \& Hulbert \footnote{redefine $\alpha$ levels}
+\begin{align}
+%\dot{v}_{n+\alpha_m} =& \lambda d_{n+\alpha_f}  \\
+0=&f(a_{n+\alpha_m} ,v_{n+\alpha_f} ,d_{n+\alpha_f}) \\
+d_{n+1}   =& d_n + \Delta t   v_{n} +  \onehalf \Delta t^2   a_{n} + \Delta t^2  \beta (a_{n+1}-a_{n})   \\
+v_{n+1}   =& v_n + \Delta t   a_{n} + \Delta t  \gamma (a_{n+1}-a_{n}) \\
+d_{n+\alpha_f}   =& d_n +\alpha_f (d_{n+1}-d_{n}) \\
+v_{n+\alpha_f}   =& v_n +\alpha_f (v_{n+1}-v_{n}) \\
+a_{n+\alpha_m}   =& a_n +\alpha_m (a_{n+1}-a_{n}) 
+\end{align}
+
+Guess $a_{n+1}$, perhaps $a_{n+1} =0$ or  $a_{n+1} =a_{n}$ 
+\begin{align}
+%d_{n+\alpha_f}   =& d_n +\alpha_f \Delta t(   v_{n} +  \onehalf \Delta t   a_{n} + \Delta t  \beta (a_{n+1}-a_{n}) ) \\
+d_{n+\alpha_f}   =& d_n +\alpha_f \Delta t  v_{n} +  \onehalf \alpha_f \Delta t^2  (a_{n} +2  \beta (a_{n+1}-a_{n}) ) \\
+v_{n+\alpha_f}   =& v_n +\alpha_f \Delta t(     a_{n} +  \gamma (a_{n+1}-a_{n}) ) \\
+a_{n+\alpha_m}   =& a_n +\alpha_m (a_{n+1}-a_{n}) 
+\end{align}
+Solver for $\Delta a_{n+\alpha_m}$
+\begin{align}
+f\left(
+a_{n+\alpha_m} +\Delta a_{n+\alpha_m} ,
+v_{n+\alpha_f} + \frac{\partial v_{n+\alpha_f}}{\partial  a_{n+\alpha_m}}\Delta a_{n+\alpha_m},
+d_{n+\alpha_f}+ \frac{\partial d_{n+\alpha_f}}{\partial  a_{n+\alpha_m}}\Delta a_{n+\alpha_m}
+\right ) =&0
+\end{align}
+where
+\begin{align}
+\frac{\partial v_{n+\alpha_f}}{\partial  a_{n+\alpha_m}} =&
+\frac{\partial v_{n+\alpha_f}}{\partial  v_{n+1}} 
+\frac{\partial v_{n+1}}{\partial  a_{n+1}}
+\frac{\partial a_{n+1}}{\partial  a_{n+\alpha_m}}
+%= \alpha_f     \Delta t  \gamma    \alpha_m^{-1}
+=\frac{\alpha_f }{\alpha_m}\gamma \Delta t  \\ 
+\frac{\partial d_{n+\alpha_f}}{\partial  a_{n+\alpha_m}} =&
+\frac{\partial d_{n+\alpha_f}}{\partial  v_{n+1}} 
+\frac{\partial d_{n+1}}{\partial  a_{n+1}}
+\frac{\partial a_{n+1}}{\partial  a_{n+\alpha_m}}
+%= \alpha_f   \Delta t^2  \beta    \alpha_m^{-1}
+=\frac{\alpha_f }{\alpha_m} \beta  \Delta t^2  
+\end{align}
+Update
+\begin{align}
+%a_{n+\alpha_m}   =& a_n +\alpha_m (a_{n+1}-a_{n}) \\
+a_{n+1} =&
+\frac{1}{ \alpha_m} a_{n+\alpha_m}   + \frac{\alpha_m -1}{\alpha_m} a_n \\
+v_{n+1}   =& v_n + \Delta t   a_{n} + \Delta t  \gamma (a_{n+1}-a_{n}) \\
+d_{n+1}   =& d_n + \Delta t   v_{n} +  \onehalf \Delta t^2   a_{n} + \Delta t^2  \beta (a_{n+1}-a_{n})   
+\end{align}
+
+
+%\section{Second order differential  -- system}
+\section{First order system of second-order problem}
+
+\begin{align}
+f(\ddot{d} ,\dot{d} ,d) =0
+\end{align}
+
+\begin{align}
+f(a ,v ,d) =0
+\end{align}
+
+\begin{align}
+\bx=
+\left ( \begin{array}{c}
+d \\
+v
+\end{array} \right )
+\qquad
+\dot{\bx}=
+\left ( \begin{array}{c}
+\dot{d} \\
+\dot{v}
+\end{array} \right )=
+\left ( \begin{array}{c}
+v \\
+a
+\end{array} \right )
+\end{align}
+\begin{align}
+d =&  x_1 \\
+v =&  (1-\delta)  \dot{x}_1 +   \delta x_2\\
+a =& \dot{x}_2
+\end{align}
+\begin{align}
+\hat{\B{f}}(\dot{\bx} ,\bx) =
+\left ( \begin{array}{c}
+\dot{x}_1  -x_2\\
+f(\dot{x}_2, (1-\delta)  \dot{x}_1 +   \delta x_2,x_1)
+\end{array} \right ) =&%\B{0}
+\left ( \begin{array}{c}
+0 \\0
+\end{array} \right )
+\end{align}
+
+
+\subsection{Intermezzo}
+As stated in Jansen etal
+\begin{align}
+%\dot{v}_{n+\alpha_m} =& \lambda d_{n+\alpha_f}  \\
+\B{0}=&\B{f}(\dot{\bx}_{n+\alpha_m} ,\bx_{n+\alpha_f}) \\
+\bx_{n+1}   =& \bx_n + \Delta t   \dot{\bx}_{n} + \Delta t  \gamma (\dot{\bx}_{n+1}-\dot{\bx}_{n}) \\
+\dot{\bx}_{n+\alpha_m}   =& \dot{\bx}_n +\alpha_m (\dot{\bx}_{n+1}-\dot{\bx}_{n}) \\
+\bx_{n+\alpha_f}   =& \bx_n +\alpha_f (\bx_{n+1}-\bx_{n}) 
+\end{align}
+
+Guess $\dot{\bx}_{n+1}$, perhaps $\dot{\bx}_{n+1} =\B{0}$ or  $\dot{\bx}_{n+1} =\dot{\bx}_{n}$ 
+\begin{align}
+\dot{\bx}_{n+\alpha_m}   =& \dot{\bx}_n +\alpha_m (\dot{\bx}_{n+1}-\dot{\bx}_{n}) \\
+\bx_{n+\alpha_f}   
+=& \bx_n +\alpha_f \Delta t (    \dot{\bx}_{n} +  \gamma (\dot{\bx}_{n+1}-\dot{\bx}_{n})) 
+\end{align}
+Solver for $\Delta v_{n+\alpha_m}$
+\begin{align}
+%\dot{v}_{n+\alpha_m} + \Delta \dot{v}_{n+\alpha_m}
+%=& \lambda \left ( v_{n+\alpha_f} + \frac{\partial v_{n+\alpha_f}}{\partial  \dot{v}_{n+\alpha_m}}\Delta \dot{v}_{n+\alpha_m}\right ) \\
+\B{f} \left(
+\dot{\bx}_{n+\alpha_m} + \Delta \dot{\bx}_{n+\alpha_m}, 
+\bx_{n+\alpha_f} + \frac{\partial \bx_{n+\alpha_f}}{\partial  \dot{\bx}_{n+\alpha_m}}\Delta \dot{\bx}_{n+\alpha_m} 
+\right) = \B{0}
+\end{align}
+where
+\begin{align}
+\frac{\partial \dot{\bx}_{n+\alpha_f}}{\partial  \dot{\bx}_{n+\alpha_m}} =&
+\frac{\partial \dot{\bx}_{n+\alpha_f}}{\partial  \dot{\bx}_{n+1}} 
+\frac{\partial \dot{\bx}_{n+1}}{\partial  \dot{\bx}_{n+1}}
+\frac{\partial \dot{\bx}_{n+1}}{\partial  \dot{\bx}_{n+\alpha_m}}
+= \alpha_f \B{I}  \gamma  \Delta t \B{I} \alpha_m^{-1} \B{I}
+=\frac{ \alpha_f   \gamma  \Delta t }{\alpha_m}\B{I}
+\end{align}
+Update
+\begin{align}
+\dot{\bx}_{n+1} =&
+\frac{1}{ \alpha_m} \dot{\bx}_{n+\alpha_m}   + \frac{\alpha_m -1}{\alpha_m} \dot{\bx}_n \\
+\bx_{n+1}   =& \bx_n + \Delta t   \dot{\bx}_{n} + \Delta t  \gamma (\dot{\bx}_{n+1}-\dot{\bx}_{n}) 
+\end{align}
+
+
+\subsection{Exploit}
+
+Guess $\dot{v}_{n+1}$, perhaps 
+$\dot{v}_{n+1} =0$ or  $\dot{v}_{n+1} =\dot{v}_{n} $
+\begin{align}
+% NOT NECESARRY % \dot{d}_{n+\alpha_m}   =& \dot{d}_n +\alpha_m (\dot{d}_{n+1}-\dot{d}_{n}) \\
+\dot{v}_{n+\alpha_m}   =& \dot{v}_n +\alpha_m (\dot{v}_{n+1}-\dot{v}_{n}) \\
+v_{n+\alpha_f}   =& v_n +\alpha_f \Delta t(    \dot{v}_{n} +  \gamma (\dot{v}_{n+1}-\dot{v}_{n})) \\
+%v_{n+\alpha_f}  =& \dot{d}_n +\alpha_m (\dot{d}_{n+1}-\dot{d}_{n}) \\
+%v_{n+\alpha_f}  =& (1 -\alpha_m) \dot{d}_n +\alpha_m \dot{d}_{n+1} \\
+%v_{n+\alpha_f}  +(\alpha_m-1 ) \dot{d}_n  =&  \alpha_m \dot{d}_{n+1} \\
+% -->A  \dot{d}_{n+1} =&  \frac{1}{\alpha_m}v_{n+\alpha_f}  +\frac{\alpha_m-1 }{\alpha_m} \dot{d}_n\\
+%\dot{d}_{n+1} = \\
+%d_{n+1}   =& d_n + \Delta t   \dot{d}_{n} + \Delta t  \gamma (\dot{d}_{n+1}-\dot{d}_{n}) \\
+%\frac{d_{n+1}   -d_n }{\Delta t}=&     \dot{d}_{n} +  \gamma (\dot{d}_{n+1}-\dot{d}_{n})
+%=   (1-\gamma)  \dot{d}_{n} +  \gamma \dot{d}_{n+1}\\
+%\dot{d}_{n+\alpha_m}   =& \dot{d}_n +\alpha_m (\dot{d}_{n+1}-\dot{d}_{n}) \\
+%\dot{d}_{n+1} =& \frac{1}{\gamma} \left (\frac{d_{n+1}   -d_n }{\Delta t} -  (1-\gamma)  \dot{d}_{n} \right )\\
+% -->A in deze d_{n+\alpha_f}   =& d_n +\alpha_f \Delta t(    \dot{d}_{n} +  \gamma (\dot{d}_{n+1}-\dot{d}_{n}))  
+d_{n+\alpha_f}   =& d_n +\alpha_f \Delta t \left ( \left(1- \frac{\gamma}{\alpha_m} \right)   \dot{d}_{n} +  \frac{\gamma}{\alpha_m} v_{n+\alpha_f}\right )  
+\end{align}
+Solver for $\Delta \dot{v}_{n+\alpha_m}$
+\begin{align}
+f\left(
+\dot{v}_{n+\alpha_m}+\Delta \dot{v}_{n+\alpha_m}, 
+v_{n+\alpha_f} +\frac{\partial v_{n+\alpha_f} }{\partial  \dot{v}_{n+\alpha_m}} \Delta \dot{v}_{n+\alpha_m}, 
+d_{n+\alpha_f}+\frac{\partial d_{n+\alpha_f}}{\partial  \dot{v}_{n+\alpha_m}} \Delta \dot{v}_{n+\alpha_m}
+\right ) = 0
+\end{align}
+where
+\begin{align}
+\frac{\partial v_{n+\alpha_f} }{\partial  \dot{v}_{n+\alpha_m}} =& 
+\frac{\partial v_{n+\alpha_f} }{\partial  v_{n+1}}
+\frac{\partial v_{n+1} }{\partial  \dot{v}_{n+1}}
+\frac{\partial  \dot{v}_{n+1}}{\partial  \dot{v}_{n+\alpha_m}} =\alpha_f \cdot  \Delta t  \gamma \cdot  \alpha_m^{-1}
+ =\frac{\alpha_f }{ \alpha_m}\gamma \Delta t\\
+%
+\frac{\partial d_{n+\alpha_f}}{\partial  \dot{v}_{n+\alpha_m}} =&
+%
+%\frac{\partial d_{n+\alpha_f}}{\partial d_{n+1}}
+%\frac{\partial d_{n+1}}{\partial \dot{d}_{n+1}}
+%\frac{\partial \dot{d}_{n+1}}{\partial \dot{d}_{n+\alpha_m}}
+%\frac{\partial \dot{d}_{n+\alpha_m}}{\partial v_{n+\alpha_f}}
+%\frac{\partial v_{n+\alpha_f}}{\partial v_{n+1} }
+%\frac{\partial v_{n+1} }{\partial  \dot{v}_{n+1}}
+%\frac{\partial  \dot{v}_{n+1}}{\partial  \dot{v}_{n+\alpha_m}} \\
+%\\=&
+\frac{\partial d_{n+\alpha_f}}{\partial \dot{d}_{n+\alpha_m}}
+\frac{\partial \dot{d}_{n+\alpha_m}}{\partial v_{n+\alpha_f}}
+\frac{\partial v_{n+\alpha_f}}{\partial  \dot{v}_{n+\alpha_m}} 
+%\\=&
+%\alpha_f \cdot
+%\Delta t  \gamma \cdot 
+ %\alpha_m^{-1} \cdot 
+%
+%1 \cdot 
+%
+%\alpha_f \cdot
+%\Delta t  \gamma \cdot 
+ %\alpha_m^{-1} 
+ =
+\frac{\alpha_f }{ \alpha_m}\gamma \Delta t \cdot 
+1\cdot 
+\frac{\alpha_f }{ \alpha_m}\gamma \Delta t
+ =\frac{\alpha_f^2 }{ \alpha_m^2}\gamma^2 \Delta t^2
+\end{align}
+Update
+\begin{align}
+% NIET NODIF%\dot{d}_{n+1} =&\frac{1}{ \alpha_m} \dot{d}_{n+\alpha_m}   + \frac{\alpha_m -1}{\alpha_m} \dot{d}_n \\
+\dot{v}_{n+1} =&\frac{1}{ \alpha_m} \dot{v}_{n+\alpha_m}   + \frac{\alpha_m -1}{\alpha_m} \dot{v}_n \\
+d_{n+1}   =& d_n + \Delta t   \dot{d}_{n} + \Delta t  \gamma (\dot{d}_{n+1}-\dot{d}_{n}) \\
+v_{n+1}   =& v_n + \Delta t   \dot{v}_{n} + \Delta t  \gamma (\dot{v}_{n+1}-v_{n}) 
+\end{align}
+
+BLA
+\begin{align}
+\dot{\bx}_{n+1} =&
+\frac{1}{ \alpha_m} \dot{\bx}_{n+\alpha_m}   + \frac{\alpha_m -1}{\alpha_m} \dot{\bx}_n \\
+\bx_{n+1}   =& \bx_n + \Delta t   \dot{\bx}_{n} + \Delta t  \gamma (\dot{\bx}_{n+1}-\dot{\bx}_{n}) 
+\end{align}
+
+
+BLA
+\begin{align}
+\dot{v}_{n+\alpha_m} =& \lambda d_{n+\alpha_f}  \\
+\dot{d}_{n+\alpha_m} =& v_{n+\alpha_f}  \\
+d_{n+1}   =& d_n + \Delta t   \dot{d}_{n} + \Delta t  \gamma (\dot{d}_{n+1}-\dot{d}_{n}) \\
+v_{n+1}   =& v_n + \Delta t   \dot{v}_{n} + \Delta t  \gamma (\dot{v}_{n+1}-\dot{v}_{n}) \\
+\dot{d}_{n+\alpha_m}   =& \dot{d}_n +\alpha_m (\dot{d}_{n+1}-\dot{d}_{n}) \\
+\dot{v}_{n+\alpha_m}   =& \dot{v}_n +\alpha_m (\dot{v}_{n+1}-\dot{v}_{n}) \\
+d_{n+\alpha_f}   =& d_n +\alpha_f (d_{n+1}-d_{n}) \\
+v_{n+\alpha_f}   =& v_n +\alpha_f (v_{n+1}-v_{n}) 
+\end{align}
+
+
+
+
+Guess $a_{n+1}$, perhaps $a_{n+1} =0$ or  $a_{n+1} =a_{n}$ 
+\begin{align}
+a_{n+\alpha_m}   =& a_n +\alpha_m (a_{n+1}-a_{n}) \\
+v_{n+\alpha_m}   =& v_n +\alpha_m (v_{n+1}-v_{n}) \\
+d_{n+\alpha_f}   
+%=& v_n +\alpha_f (v_n + \Delta t   \dot{v}_{n} + \Delta t  \gamma (\dot{v}_{n+1}-\dot{v}_{n}) -v_{n}) \\
+=& d_n +\alpha_f \Delta t (    v_{n} +  \gamma (v_{n+1}-\dot{v}_{n})) 
+\end{align}
+Solver for $\Delta v_{n+\alpha_m}$
+\begin{align}
+%\dot{v}_{n+\alpha_m} + \Delta \dot{v}_{n+\alpha_m}
+%=& \lambda \left ( v_{n+\alpha_f} + \frac{\partial v_{n+\alpha_f}}{\partial  \dot{v}_{n+\alpha_m}}\Delta \dot{v}_{n+\alpha_m}\right ) \\
+f \left(
+v_{n+\alpha_m} + \Delta v_{n+\alpha_m}, 
+d_{n+\alpha_f} + \frac{\partial d_{n+\alpha_f}}{\partial  v_{n+\alpha_m}}\Delta v_{n+\alpha_m} 
+\right) = 0
+\end{align}
+where
+\begin{align}
+\frac{\partial d_{n+\alpha_f}}{\partial  v_{n+\alpha_m}} =&
+\frac{\partial d_{n+\alpha_f}}{\partial  d_{n+1}} 
+\frac{\partial d_{n+1}}{\partial  v_{n+1}}
+\frac{\partial v_{n+1}}{\partial  v_{n+\alpha_m}}
+= \alpha_f   \gamma  \Delta t \alpha_m^{-1}
+=\frac{ \alpha_f   \gamma  \Delta t }{\alpha_m}
+\end{align}
+Update
+\begin{align}
+v_{n+1} =&
+\frac{1}{ \alpha_m} v_{n+\alpha_m}   + \frac{\alpha_m -1}{\alpha_m} v_n \\
+d_{n+1}   =& d_n + \Delta t   v_{n} + \Delta t  \gamma (v_{n+1}-v_{n}) 
+\end{align}
+
+
+
+BLA
+
+\begin{align}
+\dot{v}_{n+\alpha_m} =& \lambda d_{n+\alpha_f}  \\
+\dot{d}_{n+\alpha_m} =& v_{n+\alpha_f}  \\
+d_{n+1}   =& d_n + \Delta t   \dot{d}_{n} + \Delta t  \gamma (\dot{d}_{n+1}-\dot{d}_{n}) \\
+v_{n+1}   =& v_n + \Delta t   \dot{v}_{n} + \Delta t  \gamma (\dot{v}_{n+1}-\dot{v}_{n}) \\
+\dot{d}_{n+\alpha_m}   =& \dot{d}_n +\alpha_m (\dot{d}_{n+1}-\dot{d}_{n}) \\
+\dot{v}_{n+\alpha_m}   =& \dot{v}_n +\alpha_m (\dot{v}_{n+1}-\dot{v}_{n}) \\
+d_{n+\alpha_f}   =& d_n +\alpha_f (d_{n+1}-d_{n}) \\
+v_{n+\alpha_f}   =& v_n +\alpha_f (v_{n+1}-v_{n}) 
+\end{align}
+
+Start with $n$ values and $\dot{v}_{n+1}$
+
+\begin{align}
+v_{n+1}   =& v_n + \Delta t   \dot{v}_{n} + \Delta t  \gamma (\dot{v}_{n+1}-\dot{v}_{n}) \\
+v_{n+\alpha_f}   =& v_n +\alpha_f (v_{n+1}-v_{n}) \\
+\dot{d}_{n+\alpha_m} =& v_{n+\alpha_f}  \\
+%\dot{d}_{n+\alpha_m} =& \dot{d}_n +\alpha_m (\dot{d}_{n+1}-\dot{d}_{n}) \\
+ \dot{d}_{n+1} =&\frac{1}{\alpha_m}\dot{d}_{n+\alpha_m} + \frac{\alpha_m-1}{\alpha_m}\dot{d}_n  \\
+ % \dot{d}_{n+1} =& \frac{ \gamma -1} {\gamma}\dot{d}_{n}  + \frac{d_{n+1}  -d_n}{\gamma \Delta t}  \\
+  d_{n+1}   =& d_n + \Delta t   \dot{d}_{n} + \Delta t  \gamma (\dot{d}_{n+1}-\dot{d}_{n}) \\
+d_{n+\alpha_f}   =& d_n +\alpha_f (d_{n+1}-d_{n}) \\
+\dot{v}_{n+\alpha_m}   =& \dot{v}_n +\alpha_m (\dot{v}_{n+1}-\dot{v}_{n}) \\
+\dot{v}_{n+\alpha_m} =& \lambda d_{n+\alpha_f}  
+\end{align}
+\newpage
+Start with $n$ values and $\dot{v}_{n+1}$
+
+\begin{align}
+v_{n+1}   =& v_n + \Delta t   \dot{v}_{n} + \Delta t  \gamma (\dot{v}_{n+1}-\dot{v}_{n}) \\
+ \dot{d}_{n+1} =&\frac{1}{\alpha_m}(v_n +\alpha_f (v_{n+1}-v_{n}))+ \frac{\alpha_m-1}{\alpha_m}\dot{d}_n  \\
+ % \dot{d}_{n+1} =& \frac{ \gamma -1} {\gamma}\dot{d}_{n}  + \frac{d_{n+1}  -d_n}{\gamma \Delta t}  \\
+  d_{n+1}   =& d_n + \Delta t   \dot{d}_{n} + \Delta t  \gamma (\dot{d}_{n+1}-\dot{d}_{n}) \\
+d_{n+\alpha_f}   =& d_n +\alpha_f (d_{n+1}-d_{n}) \\
+\dot{v}_{n+\alpha_m}   =& \dot{v}_n +\alpha_m (\dot{v}_{n+1}-\dot{v}_{n}) \\
+\dot{v}_{n+\alpha_m} =& \lambda d_{n+\alpha_f}  
+\end{align}
+
+
+
+
+\begin{align}
+\dot{v}_{n+\alpha_m} =& \lambda d_{n+\alpha_f}  \\
+\dot{d}_{n+\alpha_m} =& v_{n+\alpha_f}  \\
+\dot{v}_{n+\alpha_m}   =& \dot{v}_n +\alpha_m (\dot{v}_{n+1}-\dot{v}_{n}) \\
+d_{n+\alpha_f}   =& d_n +\alpha_f (d_{n+1}-d_{n}) \\
+v_{n+\alpha_f}   =& v_n +\alpha_f (v_{n+1}-v_{n}) 
+\end{align}
+
+
+
+
+
+
+%=============================================
+\section{Bla - tbd -tbd}
+\label{sec:intro}
+%=============================================
+\begin{align}
+\dot{y}_{n+\alpha_m} =& \lambda y_{n+\alpha_f}  \\
+y_{n+1}   =& y_n + \Delta t   \dot{y}_{n} + \Delta t  \gamma (\dot{y}_{n+1}-\dot{y}_{n}) \\
+\dot{y}_{n+\alpha_m}   =& \dot{y}_n +\alpha_m (\dot{y}_{n+1}-\dot{y}_{n}) \\
+y_{n+\alpha_f}   =& y_n +\alpha_f (y_{n+1}-y_{n}) 
+\end{align}
+
+
+
+\begin{align}
+\dot{y}_n +\alpha_m (\dot{y}_{n+1}-\dot{y}_{n}) =& \lambda ( y_n +\alpha_f (y_{n+1}-y_{n}) ) \\
+y_{n+1}   =& y_n + \Delta t   \dot{y}_{n} + \Delta t  \gamma (\dot{y}_{n+1}-\dot{y}_{n}) 
+\end{align}
+
+
+\begin{align}
+\alpha_m \dot{y}_{n+1}- \lambda \alpha_f y_{n+1}
+=&(\alpha_m-1) \dot{y}_{n} +\lambda ( 1 - \alpha_f )y_{n}  \\
+y_{n+1}  - \Delta t  \gamma \dot{y}_{n+1} =& y_n + \Delta t  (1- \gamma) \dot{y}_{n}
+\end{align}
+
+
+
+
+
+\begin{align}
+\left ( \begin{array}{cc}
+ -\lambda \alpha_f & \alpha_m \\
+1 & - \Delta t  \gamma \\
+\end{array} \right )
+\left ( \begin{array}{c}
+y_{n+1} \\
+\dot{y}_{n+1}
+\end{array} \right )
+=
+\left ( \begin{array}{cc}
+ \lambda ( 1 - \alpha_f )&  \alpha_m-1  \\
+1 & \Delta t  (1- \gamma)  \\
+\end{array} \right )
+\left ( \begin{array}{c}
+y_{n} \\
+\dot{y}_{n}
+\end{array} \right )
+\end{align}
+
+\begin{align}
+\left ( \begin{array}{cc}
+ -\lambda \Delta t\alpha_f & \alpha_m \\
+1 & -  \gamma \\
+\end{array} \right )
+\left ( \begin{array}{c}
+y_{n+1} \\
+\Delta t \dot{y}_{n+1}
+\end{array} \right )
+=
+\left ( \begin{array}{cc}
+ \lambda \Delta t( 1 - \alpha_f )&   \alpha_m-1  \\
+1 &   1- \gamma  \\
+\end{array} \right )
+\left ( \begin{array}{c}
+y_{n} \\
+\Delta t \dot{y}_{n}
+\end{array} \right )
+\end{align}
+
+\begin{align}
+\left ( \begin{array}{c}
+y_{n+1} \\
+\Delta t\dot{y}_{n+1}
+\end{array} \right )
+=
+\frac{1}{\alpha_f \gamma \Delta t  \lambda  - \alpha_m}
+\left ( \begin{array}{cc}
+\gamma \Delta t \lambda (  \alpha_f -1)  - \alpha_m &  \gamma -\alpha_m  \\
+-\lambda \Delta t &  \alpha_f \Delta t  \lambda ( \gamma -1) -\alpha_m +1 \\
+\end{array} \right )
+\left ( \begin{array}{c}
+y_{n} \\
+\Delta t\dot{y}_{n}
+\end{array} \right )
+\end{align}
+
+
+\begin{align}
+\left ( \begin{array}{c}
+y_{n+1} \\
+\Delta t\dot{y}_{n+1}
+\end{array} \right )
+=
+\frac{1}{\alpha_f \gamma  }
+\left ( \begin{array}{cc}
+\gamma  (  \alpha_f -1)   &  0  \\
+-1 &  \alpha_f  ( \gamma -1) \\
+\end{array} \right )
+\left ( \begin{array}{c}
+y_{n} \\
+\Delta t\dot{y}_{n}
+\end{array} \right )
+\end{align}
+
+\begin{align}
+\rho_1 = & \frac{\alpha_f-1}{\alpha_f} \\
+\rho_2 = &\frac{\gamma-1}{\gamma}
+\end{align}
+
+\newpage
+\subsection{Second order 0 }
+
+\begin{align}
+\dot{y}_n +\alpha_m (\dot{y}_{n+1}-\dot{y}_{n}) =& \lambda ( y_n +\alpha_f (y_{n+1}-y_{n}) ) \\
+\Delta t   \dot{y}_{n} + \Delta t  \gamma (\dot{y}_{n+1}-\dot{y}_{n}) = &y_{n+1}  -y_n  \\
+\Delta t   \dot{y}_{n-1} + \Delta t  \gamma (\dot{y}_{n}-\dot{y}_{n-1}) = &y_{n}  -y_{n-1} 
+\end{align}
+
+\begin{align}
+\left ( \begin{array}{cc}
+1- \alpha_m & \alpha_m \\
+1 -\gamma &   \gamma \\
+\end{array} \right )
+\left ( \begin{array}{c}
+\Delta t \dot{y}_{n-1} \\
+\Delta t \dot{y}_{n}
+\end{array} \right )
+=
+\left ( \begin{array}{cc}
+ \lambda \Delta t( 1 - \alpha_f )&   \lambda \Delta t \alpha_f  \\
+-1 & 1 \\
+\end{array} \right )
+\left ( \begin{array}{c}
+y_{n-1} \\
+y_{n}
+\end{array} \right )
+\end{align}
+
+\begin{align}
+\left ( \begin{array}{c}
+y_{n+1} \\
+\Delta t\dot{y}_{n+1}
+\end{array} \right )
+=
+\frac{1}{\alpha_f \gamma  }
+\left ( \begin{array}{cc}
+\gamma  (  \alpha_f -1)   &  0  \\
+-1 &  \alpha_f  ( \gamma -1) \\
+\end{array} \right )
+\left ( \begin{array}{c}
+y_{n} \\
+\Delta t\dot{y}_{n}
+\end{array} \right )
+\end{align}
+
+\newpage
+\subsection{Second order1}
+
+\begin{align}
+\alpha_m \dot{y}_{n+1}- \lambda \alpha_f y_{n+1}
+=&(\alpha_m-1) \dot{y}_{n} +\lambda ( 1 - \alpha_f )y_{n}  \\
+y_{n+1}  - \Delta t  \gamma \dot{y}_{n+1} =& y_n + \Delta t  (1- \gamma) \dot{y}_{n}\\
+y_{n}  - \Delta t  \gamma \dot{y}_{n} =& y_{n-1} + \Delta t  (1- \gamma) \dot{y}_{n-1}
+\end{align}
+
+
+
+
+
+\begin{align}
+\left ( \begin{array}{cc}
+ -\lambda \alpha_f & \alpha_m \\
+1 & - \Delta t  \gamma \\
+\end{array} \right )
+\left ( \begin{array}{c}
+y_{n+1} \\
+\dot{y}_{n+1}
+\end{array} \right )
+=
+\left ( \begin{array}{cc}
+ \lambda ( 1 - \alpha_f )&  \alpha_m-1  \\
+1 & \Delta t  (1- \gamma)  \\
+\end{array} \right )
+\left ( \begin{array}{c}
+y_{n} \\
+\dot{y}_{n}
+\end{array} \right )
+\end{align}
+
+\newpage
+\subsection{Second order2}
+
+\begin{align}
+\left ( \begin{array}{c}
+y_{n+1} \\
+\Delta t\dot{y}_{n+1}
+\end{array} \right )
+=
+\frac{1}{\alpha_f \gamma  }
+\left ( \begin{array}{cc}
+\gamma  (  \alpha_f -1)   &  0  \\
+-1 &  \alpha_f  ( \gamma -1) \\
+\end{array} \right )
+\left ( \begin{array}{c}
+y_{n} \\
+\Delta t\dot{y}_{n}
+\end{array} \right )
+\end{align}
+
+\begin{align}
+\left ( \begin{array}{c}
+y_{n} \\
+\Delta t\dot{y}_{n}
+\end{array} \right )
+=
+\frac{1}{\alpha_f \gamma  }
+\left ( \begin{array}{cc}
+\gamma  (  \alpha_f -1)   &  0  \\
+-1 &  \alpha_f  ( \gamma -1) \\
+\end{array} \right )
+\left ( \begin{array}{c}
+y_{n-1} \\
+\Delta t\dot{y}_{n-1}
+\end{array} \right )
+\end{align}
+
+
+
+\begin{align}
+\left ( \begin{array}{c}
+0 \\
+1
+\end{array} \right ) \Delta t\dot{y}_{n}
+=
+\frac{1}{\alpha_f \gamma  }
+\left ( \begin{array}{ccc}
+-1&\gamma  (  \alpha_f -1)   &  0  \\
+0 &-1 &  \alpha_f  ( \gamma -1) \\
+\end{array} \right )
+\left ( \begin{array}{c}
+y_{n} \\
+y_{n-1} \\
+\Delta t\dot{y}_{n-1}
+\end{array} \right )
+\end{align}
+
+
+\begin{align}
+\left ( \begin{array}{cc}
+1  &  0  \\
+0& 1 \\
+\end{array} \right )
+\left ( \begin{array}{c}
+y_{n+1} \\
+\Delta t\dot{y}_{n+1}
+\end{array} \right )
+=
+\frac{1}{\alpha_f \gamma  }
+\left ( \begin{array}{cc}
+\gamma  (  \alpha_f -1)   &  0  \\
+-1 &  \alpha_f  ( \gamma -1) \\
+\end{array} \right )
+\left ( \begin{array}{c}
+y_{n} \\
+\Delta t\dot{y}_{n}
+\end{array} \right )
+\end{align}
+
+
+
+
+BLA
+\begin{align}
+\left ( \begin{array}{ccc}
+1  &  0  &-\gamma  (  \alpha_f -1)  \\
+0 &  1  & 1\\
+\end{array} \right )
+\left ( \begin{array}{c}
+y_{n+1} \\
+\Delta t\dot{y}_{n+1}\\
+y_{n} 
+\end{array} \right )
+=
+\frac{1}{\alpha_f \gamma  }
+\left ( \begin{array}{cc}
+  0  \\
+ \alpha_f  ( \gamma -1) \\
+\end{array} \right )
+\left ( \begin{array}{c}
+\Delta t\dot{y}_{n}
+\end{array} \right )
+\end{align}
+
+\begin{align}
+\left ( \begin{array}{c}
+1 \\
+0
+\end{array} \right ) y_{n}
+=
+\frac{1}{\alpha_f \gamma  }
+\left ( \begin{array}{ccc}
+\gamma  (  \alpha_f -1)   &  0 &0  \\
+-1 &  \alpha_f  ( \gamma -1) &-1 \\
+\end{array} \right )
+\left ( \begin{array}{c}
+y_{n-1} \\
+\Delta t\dot{y}_{n-1}\\
+\Delta t\dot{y}_{n}
+\end{array} \right )
+\end{align}
+
+
+\begin{align}
+\left ( \begin{array}{ccc}
+1  &  0  &-\gamma  (  \alpha_f -1)  \\
+0 &  1  & 1\\
+0 &  0  & 1\\
+0 &  0  & 0\\
+\end{array} \right )
+\left ( \begin{array}{c}
+y_{n+1} \\
+\Delta t\dot{y}_{n+1}\\
+y_{n} 
+\end{array} \right )
+=
+\frac{1}{\alpha_f \gamma  }
+\left ( \begin{array}{ccc}
+0   &  0 &0  \\
+0   &  0 & \alpha_f  ( \gamma -1)  \\
+\gamma  (  \alpha_f -1)   &  0 &0  \\
+-1 &  \alpha_f  ( \gamma -1) &-1 \\
+\end{array} \right )
+\left ( \begin{array}{c}
+y_{n-1} \\
+\Delta t\dot{y}_{n-1}\\
+\Delta t\dot{y}_{n}
+\end{array} \right )
+\end{align}
+
+
+\newpage
+\section{second order differential - 4}
+
+
+\begin{align}
+\dot{v}_{n+\alpha_m} =& \lambda d_{n+\alpha_f}  \\
+\dot{d}_{n+\alpha_m} =& v_{n+\alpha_f}  \\
+d_{n+1}   =& d_n + \Delta t   \dot{d}_{n} + \Delta t  \gamma (\dot{d}_{n+1}-\dot{d}_{n}) \\
+v_{n+1}   =& v_n + \Delta t   \dot{v}_{n} + \Delta t  \gamma (\dot{v}_{n+1}-\dot{v}_{n}) \\
+\dot{d}_{n+\alpha_m}   =& \dot{d}_n +\alpha_m (\dot{d}_{n+1}-\dot{d}_{n}) \\
+\dot{v}_{n+\alpha_m}   =& \dot{v}_n +\alpha_m (\dot{v}_{n+1}-\dot{v}_{n}) \\
+d_{n+\alpha_f}   =& d_n +\alpha_f (d_{n+1}-d_{n}) \\
+v_{n+\alpha_f}   =& v_n +\alpha_f (v_{n+1}-v_{n}) 
+\end{align}
+
+Start with $n$ values and $\dot{v}_{n+1}$
+
+\begin{align}
+v_{n+1}   =& v_n + \Delta t   \dot{v}_{n} + \Delta t  \gamma (\dot{v}_{n+1}-\dot{v}_{n}) \\
+v_{n+\alpha_f}   =& v_n +\alpha_f (v_{n+1}-v_{n}) \\
+\dot{d}_{n+\alpha_m} =& v_{n+\alpha_f}  \\
+%\dot{d}_{n+\alpha_m} =& \dot{d}_n +\alpha_m (\dot{d}_{n+1}-\dot{d}_{n}) \\
+ \dot{d}_{n+1} =&\frac{1}{\alpha_m}\dot{d}_{n+\alpha_m} + \frac{\alpha_m-1}{\alpha_m}\dot{d}_n  \\
+ % \dot{d}_{n+1} =& \frac{ \gamma -1} {\gamma}\dot{d}_{n}  + \frac{d_{n+1}  -d_n}{\gamma \Delta t}  \\
+  d_{n+1}   =& d_n + \Delta t   \dot{d}_{n} + \Delta t  \gamma (\dot{d}_{n+1}-\dot{d}_{n}) \\
+d_{n+\alpha_f}   =& d_n +\alpha_f (d_{n+1}-d_{n}) \\
+\dot{v}_{n+\alpha_m}   =& \dot{v}_n +\alpha_m (\dot{v}_{n+1}-\dot{v}_{n}) \\
+\dot{v}_{n+\alpha_m} =& \lambda d_{n+\alpha_f}  
+\end{align}
+\newpage
+Start with $n$ values and $\dot{v}_{n+1}$
+
+\begin{align}
+v_{n+1}   =& v_n + \Delta t   \dot{v}_{n} + \Delta t  \gamma (\dot{v}_{n+1}-\dot{v}_{n}) \\
+ \dot{d}_{n+1} =&\frac{1}{\alpha_m}(v_n +\alpha_f (v_{n+1}-v_{n}))+ \frac{\alpha_m-1}{\alpha_m}\dot{d}_n  \\
+ % \dot{d}_{n+1} =& \frac{ \gamma -1} {\gamma}\dot{d}_{n}  + \frac{d_{n+1}  -d_n}{\gamma \Delta t}  \\
+  d_{n+1}   =& d_n + \Delta t   \dot{d}_{n} + \Delta t  \gamma (\dot{d}_{n+1}-\dot{d}_{n}) \\
+d_{n+\alpha_f}   =& d_n +\alpha_f (d_{n+1}-d_{n}) \\
+\dot{v}_{n+\alpha_m}   =& \dot{v}_n +\alpha_m (\dot{v}_{n+1}-\dot{v}_{n}) \\
+\dot{v}_{n+\alpha_m} =& \lambda d_{n+\alpha_f}  
+\end{align}
+
+
+
+
+\begin{align}
+\dot{v}_{n+\alpha_m} =& \lambda d_{n+\alpha_f}  \\
+\dot{d}_{n+\alpha_m} =& v_{n+\alpha_f}  \\
+\dot{v}_{n+\alpha_m}   =& \dot{v}_n +\alpha_m (\dot{v}_{n+1}-\dot{v}_{n}) \\
+d_{n+\alpha_f}   =& d_n +\alpha_f (d_{n+1}-d_{n}) \\
+v_{n+\alpha_f}   =& v_n +\alpha_f (v_{n+1}-v_{n}) 
+\end{align}
+
+
+
+\section{second order differential1}
+
+The first option is straightforward pointwise scaling:
+\begin{align}
+\dot{v}_{n+\alpha_m} =& \lambda d_{n+\alpha_f}  \\
+\dot{d}_{n+\alpha_m} =& v_{n+\alpha_f}  \\
+d_{n+1}   =& d_n + \Delta t   \dot{d}_{n} + \Delta t  \gamma (\dot{d}_{n+1}-\dot{d}_{n}) \\
+v_{n+1}   =& v_n + \Delta t   \dot{v}_{n} + \Delta t  \gamma (\dot{v}_{n+1}-\dot{v}_{n}) \\
+\dot{d}_{n+\alpha_m}   =& \dot{d}_n +\alpha_m (\dot{d}_{n+1}-\dot{d}_{n}) \\
+\dot{v}_{n+\alpha_m}   =& \dot{v}_n +\alpha_m (\dot{v}_{n+1}-\dot{v}_{n}) \\
+d_{n+\alpha_f}   =& d_n +\alpha_f (d_{n+1}-d_{n}) \\
+v_{n+\alpha_f}   =& v_n +\alpha_f (v_{n+1}-v_{n}) 
+\end{align}
+
+(31)
+\begin{align}
+\dot{v}_{n+\alpha_m} =& \lambda d_{n+\alpha_f}  
+\end{align}
+
+(36)+(37)
+\begin{align}
+\dot{v}_{n+\alpha_m}   =& \dot{v}_n +\alpha_m (\dot{v}_{n+1}-\dot{v}_{n}) \\
+d_{n+\alpha_f}   =& d_n +\alpha_f (d_{n+1}-d_{n}) 
+\end{align}
+
+(32)
+\begin{align}
+\dot{d}_{n+\alpha_m} =& v_{n+\alpha_f}  
+\end{align}
+(35)+(38)
+\begin{align}
+\dot{d}_{n+\alpha_m} =&\dot{d}_n +\alpha_m (\dot{d}_{n+1}-\dot{d}_{n}) \\
+ v_{n+\alpha_f}   =& v_n +\alpha_f (v_{n+1}-v_{n}) 
+\end{align}
+
+\begin{align}
+\dot{d}_n +\alpha_m (\dot{d}_{n+1}-\dot{d}_{n})  =& v_n +\alpha_f (v_{n+1}-v_{n}) 
+\end{align}
+
+(33)
+\begin{align}
+\frac{d_{n+1}  -d_n}{\Delta t} =&   (1-\gamma)   \dot{d}_{n} +  \gamma \dot{d}_{n+1}
+\end{align}
+
+\begin{align}
+\dot{d}_{n+1} = \frac{d_{n+1}  -d_n}{\gamma \Delta t}  +   \frac{\gamma - 1} {\gamma }  \dot{d}_{n} 
+\end{align}
+
++(34)
+\begin{align}
+\dot{d}_n +\alpha_m \left (\frac{d_{n+1}  -d_n}{\gamma \Delta t}  +   \frac{\gamma - 1} {\gamma }  \dot{d}_{n} -\dot{d}_{n} \right )  =& v_n +\alpha_f (v_n + \Delta t   \dot{v}_{n} + \Delta t  \gamma (\dot{v}_{n+1}-\dot{v}_{n}) -v_{n}) 
+\end{align}
+
+
+\begin{align}
+d_{n+1}   =& d_n + \gamma \Delta t \left (  \frac{1} {\gamma }  \dot{d}_{n} 
++ \frac{v_n-\dot{d}_n}{\alpha_m}  + \frac{\alpha_f}{\alpha_m} (v_n + \Delta t   \dot{v}_{n} + \Delta t  \gamma (\dot{v}_{n+1}-\dot{v}_{n}) -v_{n}) \right)
+\end{align}
+
+
+
+\begin{align}
+d_{n+1}   =& d_n + \Delta t \dot{d}_{n} 
++  \gamma \Delta t \left (  \frac{v_n-\dot{d}_n}{\alpha_m}  + \frac{\alpha_f}{\alpha_m}  \Delta t (1- \gamma) \dot{v}_{n}  \right)
++  \gamma \frac{\alpha_f}{\alpha_m} \Delta t^2  \gamma \dot{v}_{n+1}
+\end{align}
+
+
+
+
+\begin{align}
+\dot{v}_{n+\alpha_m} =& \lambda d_{n+\alpha_f}  
+\end{align}
+
+\begin{align}
+\frac{v_{n+1} - v_n}{ \Delta t }  =  (1- \gamma)\dot{v}_{n} +  \gamma \dot{v}_{n+1}
+\end{align}
+
+\begin{align}
+\dot{v}_{n+1} = \frac{v_{n+1} - v_n}{ \gamma  \Delta t }  +  \frac{ \gamma-1}{\gamma }\dot{v}_{n}   
+\end{align}
+
+\begin{align}
+\dot{v}_{n+\alpha_m}   =& \dot{v}_n +\alpha_m (\dot{v}_{n+1}-\dot{v}_{n}) \\
+=& \dot{v}_n +\alpha_m ((v_n + \Delta t   \dot{v}_{n} + \Delta t  \gamma (\dot{v}_{n+1}-\dot{v}_{n}) )-\dot{v}_{n}) 
+\end{align}
+
+
+\begin{align}
+ \dot{d}_n +\alpha_m (\dot{d}_{n+1}-\dot{d}_{n}) =& v_n +\alpha_f (v_{n+1}-v_{n}) 
+\end{align}
+\begin{align}
+d_{n+\alpha_f}   =& d_n +\alpha_f (d_{n+1}-d_{n}) \\
+\end{align}
+
+\section{second order differential}
+
+The first option is straightforward pointwise scaling:
+\begin{align}
+\dot{v}_{n+\alpha_m} =& \lambda d_{n+\alpha_f}  \\
+\dot{d}_{n+\alpha_m} =& v_{n+\alpha_f}  \\
+d_{n+1}   =& d_n + \Delta t   \dot{d}_{n} + \Delta t  \gamma (\dot{d}_{n+1}-\dot{d}_{n}) \\
+v_{n+1}   =& v_n + \Delta t   \dot{v}_{n} + \Delta t  \gamma (\dot{v}_{n+1}-\dot{v}_{n}) \\
+\dot{d}_{n+\alpha_m}   =& \dot{d}_n +\alpha_m (\dot{d}_{n+1}-\dot{d}_{n}) \\
+\dot{v}_{n+\alpha_m}   =& \dot{v}_n +\alpha_m (\dot{v}_{x+1}-\dot{v}_{x}) \\
+d_{n+\alpha_f}   =& d_n +\alpha_f (d_{n+1}-d_{n}) \\
+v_{n+\alpha_f}   =& v_n +\alpha_f (v_{n+1}-v_{n}) 
+\end{align}
+
+
+
+\begin{align}
+\dot{v}_n +\alpha_m (\dot{v}_{n+1}-\dot{v}_{n}) =& \lambda ( d_n +\alpha_f (d_{n+1}-d_{n}) ) \\
+\dot{d}_n +\alpha_m (\dot{d}_{n+1}-\dot{d}_{n}) =&  v_n +\alpha_f (v_{n+1}-v_{n})  \\
+d_{n+1}   =& d_n + \Delta t   \dot{d}_{n} + \Delta t  \gamma (\dot{d}_{n+1}-\dot{d}_{n}) \\
+v_{n+1}   =& v_n + \Delta t   \dot{v}_{n} + \Delta t  \gamma (\dot{v}_{n+1}-\dot{v}_{n}) 
+\end{align}
+
+
+
+
+
+
+\begin{align}
+\dot{v}_n +\alpha_m (\dot{v}_{n+1}-\dot{v}_{n}) =& \lambda ( d_n +\alpha_f (d_n + \Delta t   \dot{d}_{n} + \Delta t  \gamma (\dot{d}_{n+1}-\dot{d}_{n}) -d_{n}) ) \\
+\dot{d}_n +\alpha_m (\dot{d}_{n+1}-\dot{d}_{n}) =&  v_n +\alpha_f (v_n + \Delta t   \dot{v}_{n} + \Delta t  \gamma (\dot{v}_{n+1}-\dot{v}_{n}) -v_{n})  
+\end{align}
+
+\begin{align}
+\dot{d}_{n+1} = \frac{1}{\alpha_m} v_n  +\left (1 -\frac{1}{\alpha_m} \right)\dot{d}_{n} + \frac{\alpha_f}{\alpha_m} (v_n + \Delta t   \dot{v}_{n} + \Delta t  \gamma (\dot{v}_{n+1}-\dot{v}_{n}) -v_{n})  
+\end{align}
+
+
+
+\begin{align}
+\dot{v}_n +\alpha_m (\dot{v}_{n+1}-\dot{v}_{n}) =& \lambda ( d_n +\alpha_f (d_n + \Delta t   \dot{d}_{n} + \Delta t  \gamma (
+\left (\frac{1}{\alpha_m} v_n  +\left (1 -\frac{1}{\alpha_m} \right)\dot{d}_{n} + \frac{\alpha_f}{\alpha_m} (v_n + \Delta t   \dot{v}_{n} + \Delta t  \gamma (\dot{v}_{n+1}-\dot{v}_{n}) -v_{n})  \right)
+-\dot{d}_{n}) -d_{n}) ) \\
+\end{align}
+
+
+
+\begin{align}
+\alpha_m \dot{y}_{n+1}- \lambda \alpha_f x_{n+1}
+=&(\alpha_m-1) \dot{y}_{n} +\lambda ( 1 - \alpha_f )x_{n}  \\
+\alpha_m \dot{x}_{n+1}-  \alpha_f y_{n+1}
+=&(\alpha_m-1) \dot{x}_{n} + ( 1 - \alpha_f )y_{n}  \\
+y_{n+1}  - \Delta t  \gamma \dot{y}_{n+1} =& y_n + \Delta t  (1- \gamma) \dot{y}_{n} \\
+x_{n+1}  - \Delta t  \gamma \dot{x}_{n+1} =& x_n + \Delta t  (1- \gamma) \dot{x}_{n}
+\end{align}
+
+
+
+
+
+\begin{align}
+\left ( \begin{array}{cccc}
+ 0&-\lambda \alpha_f & \alpha_m &0\\
+  - \alpha_f &  0&0&\alpha_m\\
+1 &0 &- \Delta t  \gamma &0\\
+0& 1 & 0&- \Delta t  \gamma \\
+\end{array} \right )
+\left ( \begin{array}{c}
+y_{n+1} \\
+x_{n+1} \\
+\dot{y}_{n+1}\\
+\dot{x}_{n+1}
+\end{array} \right )
+=
+\left ( \begin{array}{cccc}
+ 0&\lambda ( 1 - \alpha_f )&  \alpha_m-1 &0\\
+ 1 - \alpha_f &0&0&  \alpha_m-1 \\
+1 & 0&\Delta t  (1- \gamma)  &0\\
+0&1 & 0&\Delta t  (1- \gamma)  \\
+\end{array} \right )
+\left ( \begin{array}{c}
+y_{n} \\
+x_{n} \\
+\dot{y}_{n}\\
+\dot{x}_{n}
+\end{array} \right )
+\end{align}
+\begin{align}
+\alpha_m \dot{x}_{n+1} =& \alpha_f y_{n+1} +(\alpha_m-1) \dot{x}_{n} + ( 1 - \alpha_f )y_{n} \\
+x_{n+1}  =&  \Delta t  \gamma \dot{x}_{n+1}  + x_n + \Delta t  (1- \gamma) \dot{x}_{n}\\
+x_{n+1}  =&  \Delta t  \gamma 
+\left (\frac{\alpha_f}{\alpha_m} y_{n+1} +\frac{\alpha_m-1}{\alpha_m} \dot{x}_{n} + \frac{ 1 - \alpha_f }{\alpha_m}y_{n} \right)
+  + x_n + \Delta t  (1- \gamma) \dot{x}_{n}
+\end{align}
+
+
+
+\begin{align}
+\alpha_m \dot{y}_{n+1}
+- \lambda 
+\Delta t  \gamma 
+\frac{\alpha_f^2}{\alpha_m} y_{n+1} 
+=& \lambda \alpha_f \left (
+\Delta t  \gamma 
+\left (\frac{\alpha_m-1}{\alpha_m} \dot{x}_{n} + \frac{ 1 - \alpha_f }{\alpha_m}y_{n} \right)
+  + x_n + \Delta t  (1- \gamma) \dot{x}_{n}
+\right )
++(\alpha_m-1) \dot{y}_{n} +\lambda ( 1 - \alpha_f )x_{n}  \\
+y_{n+1}  - \Delta t  \gamma \dot{y}_{n+1} =& y_n + \Delta t  (1- \gamma) \dot{y}_{n} 
+\end{align}
+
+
+
+BLA
+\begin{align}
+\left ( \begin{array}{cc}
+ -\lambda \Delta t\alpha_f & \alpha_m \\
+1 & -  \gamma \\
+\end{array} \right )
+\left ( \begin{array}{c}
+y_{n+1} \\
+\Delta t \dot{y}_{n+1}
+\end{array} \right )
+=
+\left ( \begin{array}{cc}
+ \lambda \Delta t( 1 - \alpha_f )&   \alpha_m-1  \\
+1 &   1- \gamma  \\
+\end{array} \right )
+\left ( \begin{array}{c}
+y_{n} \\
+\Delta t \dot{y}_{n}
+\end{array} \right )
+\end{align}
+
+\begin{align}
+\left ( \begin{array}{c}
+y_{n+1} \\
+\Delta t\dot{y}_{n+1}
+\end{array} \right )
+=
+\frac{1}{\alpha_f \gamma \Delta t  \lambda  - \alpha_m}
+\left ( \begin{array}{cc}
+\gamma \Delta t \lambda (  \alpha_f -1)  - \alpha_m &  \gamma -\alpha_m  \\
+-\lambda \Delta t &  \alpha_f \Delta t  \lambda ( \gamma -1) -\alpha_m +1 \\
+\end{array} \right )
+\left ( \begin{array}{c}
+y_{n} \\
+\Delta t\dot{y}_{n}
+\end{array} \right )
+\end{align}
+
+
+\begin{align}
+\left ( \begin{array}{c}
+y_{n+1} \\
+\Delta t\dot{y}_{n+1}
+\end{array} \right )
+=
+\frac{1}{\alpha_f \gamma  }
+\left ( \begin{array}{cc}
+\gamma  (  \alpha_f -1)   &  0  \\
+-1 &  \alpha_f  ( \gamma -1) \\
+\end{array} \right )
+\left ( \begin{array}{c}
+y_{n} \\
+\Delta t\dot{y}_{n}
+\end{array} \right )
+\end{align}
+
+\begin{align}
+\rho_1 = & \frac{\alpha_f-1}{\alpha_f} \\
+\rho_2 = &\frac{\gamma-1}{\gamma}
+\end{align}
+
+
+%=============================================
+\section*{Acknowledgements}
+
+The author gratefully acknowledges  support from Delft University of Technology.
+
+%=============================================
+\section*{References}
+\bibliographystyle{unsrt}
+\bibliography{references}
+
+%=============================================
+
+\end{document} 
+
+
+
